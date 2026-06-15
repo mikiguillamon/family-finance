@@ -47,6 +47,13 @@ import {
 import * as XLSX from "xlsx";
 import { randomUUID } from "node:crypto";
 
+interface TransactionImportRequest {
+  source?: "file" | "pasted";
+  filename?: string;
+  contentBase64?: string;
+  pastedText?: string;
+}
+
 const transactionTypeSet = new Set<TransactionType>([
   "income",
   "expense",
@@ -112,6 +119,44 @@ function normalizeDate(value: string) {
   const month = String(parsed.getMonth() + 1).padStart(2, "0");
   const day = String(parsed.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+function parseDelimitedLine(line: string, delimiter: string) {
+  const cells: string[] = [];
+  let current = "";
+  let inQuotes = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+
+    if (char === '"') {
+      if (inQuotes && line[index + 1] === '"') {
+        current += '"';
+        index += 1;
+        continue;
+      }
+      inQuotes = !inQuotes;
+      continue;
+    }
+
+    if (char === delimiter && !inQuotes) {
+      cells.push(current);
+      current = "";
+      continue;
+    }
+
+    current += char;
+  }
+
+  cells.push(current);
+  return cells;
+}
+
+function detectDelimiter(lines: string[]) {
+  if (lines.some((line) => line.includes("\t"))) {
+    return "\t";
+  }
+  return ",";
 }
 
 @Injectable()
@@ -297,22 +342,16 @@ export class FinanceService {
 
   async previewTransactionImport(
     workspaceId: string,
-    filename: string,
-    contentBase64: string
+    input: TransactionImportRequest
   ): Promise<TransactionImportPreview> {
-    return this.parseTransactionImport(workspaceId, filename, contentBase64);
+    return this.parseTransactionImport(workspaceId, input);
   }
 
   async executeTransactionImport(
     workspaceId: string,
-    filename: string,
-    contentBase64: string
+    input: TransactionImportRequest
   ): Promise<TransactionImportExecutionResult> {
-    const preview = await this.parseTransactionImport(
-      workspaceId,
-      filename,
-      contentBase64
-    );
+    const preview = await this.parseTransactionImport(workspaceId, input);
 
     const createdTransactions: Transaction[] = [];
     for (const row of preview.validRows) {
@@ -329,7 +368,7 @@ export class FinanceService {
         ownerUserId: row.ownerUserId,
         notes:
           row.notes ||
-          `Imported from ${filename} (row ${row.rowNumber.toString()}).`
+          `Imported from ${preview.filename} (row ${row.rowNumber.toString()}).`
       });
       createdTransactions.push(created);
     }
@@ -337,7 +376,7 @@ export class FinanceService {
     const importBatch: ImportBatch = {
       id: randomUUID(),
       workspaceId,
-      source: filename.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv",
+      source: this.resolveImportSource(preview.filename, input.source),
       importedAt: new Date().toISOString(),
       rows: createdTransactions.length
     };
@@ -352,7 +391,7 @@ export class FinanceService {
 
     return {
       workspaceId,
-      filename,
+      filename: preview.filename,
       rows: preview.rows,
       createdCount: createdTransactions.length,
       duplicateCount: preview.duplicates.length,
@@ -431,18 +470,9 @@ export class FinanceService {
 
   private async parseTransactionImport(
     workspaceId: string,
-    filename: string,
-    contentBase64: string
+    input: TransactionImportRequest
   ): Promise<TransactionImportPreview> {
-    const workbook = XLSX.read(Buffer.from(contentBase64, "base64"), {
-      type: "buffer"
-    });
-    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json<string[]>(firstSheet, {
-      header: 1,
-      raw: false,
-      defval: ""
-    });
+    const { filename, rows } = this.resolveImportRows(input);
     const headerRow = rows[0] || [];
     const mappedHeaders = headerRow.map(
       (header) => headerAliases[normalizeHeader(String(header))] || null
@@ -549,6 +579,57 @@ export class FinanceService {
       status: "preview-ready",
       message: "Preview generada con parser real."
     };
+  }
+
+  private resolveImportRows(input: TransactionImportRequest) {
+    if (input.pastedText?.trim()) {
+      const normalized = input.pastedText
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .trim();
+      if (!normalized) {
+        throw new BadRequestException("No hay contenido pegado para importar.");
+      }
+
+      const lines = normalized
+        .split("\n")
+        .map((line) => line.trimEnd())
+        .filter((line) => line.trim().length > 0);
+      const delimiter = detectDelimiter(lines);
+      return {
+        filename: input.filename?.trim() || "pasted-table.txt",
+        rows: lines.map((line) => parseDelimitedLine(line, delimiter))
+      };
+    }
+
+    if (!input.filename || !input.contentBase64) {
+      throw new BadRequestException(
+        "La importacion requiere un fichero o texto pegado."
+      );
+    }
+
+    const workbook = XLSX.read(Buffer.from(input.contentBase64, "base64"), {
+      type: "buffer"
+    });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    return {
+      filename: input.filename,
+      rows: XLSX.utils.sheet_to_json<string[]>(firstSheet, {
+        header: 1,
+        raw: false,
+        defval: ""
+      })
+    };
+  }
+
+  private resolveImportSource(
+    filename: string,
+    source?: TransactionImportRequest["source"]
+  ): ImportBatch["source"] {
+    if (source === "pasted") {
+      return "pasted";
+    }
+    return filename.toLowerCase().endsWith(".xlsx") ? "xlsx" : "csv";
   }
 
   reviewWorkspaceBackupImport(

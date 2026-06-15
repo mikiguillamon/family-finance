@@ -35,6 +35,11 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
   const [type, setType] = useState<TransactionType | "">("");
   const [search, setSearch] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [pastedImportText, setPastedImportText] = useState("");
+  const [activeImportSource, setActiveImportSource] = useState<
+    "file" | "pasted"
+  >("file");
+  const [importMessage, setImportMessage] = useState("");
   const [importPreview, setImportPreview] =
     useState<TransactionImportPreview | null>(null);
   const [importExecution, setImportExecution] =
@@ -50,6 +55,32 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
       filename: file.name,
       contentBase64: btoa(binary)
     };
+  }
+
+  async function buildImportPayload(source: "file" | "pasted") {
+    if (source === "pasted") {
+      const normalized = pastedImportText.trim();
+      if (!normalized) {
+        throw new Error("Pega primero una tabla para poder importarla.");
+      }
+      return {
+        workspaceId,
+        source,
+        filename: "pasted-table.txt",
+        pastedText: normalized
+      } as const;
+    }
+
+    if (!importFile) {
+      throw new Error("Selecciona primero un fichero CSV o XLSX.");
+    }
+
+    const payload = await readImportPayload(importFile);
+    return {
+      workspaceId,
+      source,
+      ...payload
+    } as const;
   }
 
   const reload = () =>
@@ -94,32 +125,40 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
     reload();
   }
 
-  async function onImportPreview(event: FormEvent) {
+  async function onImportPreview(event: FormEvent, source: "file" | "pasted") {
     event.preventDefault();
-    if (!importFile) return;
-    const payload = await readImportPayload(importFile);
-    const preview = await api.transactionImportPreview({
-      workspaceId,
-      ...payload
-    });
-    setImportPreview(preview);
-    setImportExecution(null);
+    try {
+      const payload = await buildImportPayload(source);
+      const preview = await api.transactionImportPreview(payload);
+      setActiveImportSource(source);
+      setImportPreview(preview);
+      setImportExecution(null);
+      setImportMessage("");
+    } catch (error) {
+      setImportMessage(
+        error instanceof Error
+          ? error.message
+          : "No se pudo generar la preview."
+      );
+    }
   }
 
   async function onImportExecute() {
-    if (!importFile) return;
-    const payload = await readImportPayload(importFile);
-    const result = await api.transactionImportExecute({
-      workspaceId,
-      ...payload
-    });
-    setImportExecution(result);
-    await reload();
-    const refreshedPreview = await api.transactionImportPreview({
-      workspaceId,
-      ...payload
-    });
-    setImportPreview(refreshedPreview);
+    try {
+      const payload = await buildImportPayload(activeImportSource);
+      const result = await api.transactionImportExecute(payload);
+      setImportExecution(result);
+      await reload();
+      const refreshedPreview = await api.transactionImportPreview(payload);
+      setImportPreview(refreshedPreview);
+      setImportMessage("");
+    } catch (error) {
+      setImportMessage(
+        error instanceof Error
+          ? error.message
+          : "No se pudo ejecutar la importacion."
+      );
+    }
   }
 
   return (
@@ -222,18 +261,38 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
 
       <SectionCard
         title="Preview de importación"
-        subtitle="Preview e importación real de CSV/XLSX"
+        subtitle="Preview e importación real de CSV/XLSX o tabla pegada"
       >
-        <form className="form-grid" onSubmit={onImportPreview}>
+        <form
+          className="form-grid"
+          onSubmit={(event) => onImportPreview(event, "file")}
+        >
           <input
             type="file"
             accept=".csv,.xlsx"
             onChange={(event) => setImportFile(event.target.files?.[0] || null)}
           />
           <button type="submit" className="primary-button">
-            Ejecutar preview
+            Preview fichero
           </button>
         </form>
+
+        <form
+          className="form-grid import-paste-form"
+          onSubmit={(event) => onImportPreview(event, "pasted")}
+        >
+          <textarea
+            className="code-area"
+            placeholder="Pega aqui una tabla copiada desde Google Sheets, Excel o cualquier tabla web."
+            value={pastedImportText}
+            onChange={(event) => setPastedImportText(event.target.value)}
+          />
+          <button type="submit" className="primary-button">
+            Preview pegado
+          </button>
+        </form>
+
+        {importMessage ? <div className="row-meta">{importMessage}</div> : null}
 
         {importPreview ? (
           <div className="list-stack">
@@ -243,6 +302,10 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
                 <div className="row-meta">{importPreview.message}</div>
               </div>
               <div className="status-chip">{importPreview.status}</div>
+            </div>
+            <div className="row-meta">
+              Origen activo:{" "}
+              {activeImportSource === "pasted" ? "tabla pegada" : "fichero"}
             </div>
             <div className="row-card">
               <div>

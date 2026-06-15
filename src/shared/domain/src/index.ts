@@ -131,7 +131,7 @@ export interface MonthlySnapshot {
 export interface ImportBatch {
   id: string;
   workspaceId: string;
-  source: "csv" | "xlsx";
+  source: "csv" | "xlsx" | "pasted";
   importedAt: string;
   rows: number;
 }

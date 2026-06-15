@@ -56,15 +56,13 @@ export class TransactionsController {
     @Body()
     body: {
       workspaceId: string;
-      filename: string;
-      contentBase64: string;
+      source?: "file" | "pasted";
+      filename?: string;
+      contentBase64?: string;
+      pastedText?: string;
     }
   ) {
-    return this.financeService.previewTransactionImport(
-      body.workspaceId,
-      body.filename,
-      body.contentBase64
-    );
+    return this.financeService.previewTransactionImport(body.workspaceId, body);
   }
 
   @Post("import/execute")
@@ -72,14 +70,12 @@ export class TransactionsController {
     @Body()
     body: {
       workspaceId: string;
-      filename: string;
-      contentBase64: string;
+      source?: "file" | "pasted";
+      filename?: string;
+      contentBase64?: string;
+      pastedText?: string;
     }
   ) {
-    return this.financeService.executeTransactionImport(
-      body.workspaceId,
-      body.filename,
-      body.contentBase64
-    );
+    return this.financeService.executeTransactionImport(body.workspaceId, body);
   }
 }

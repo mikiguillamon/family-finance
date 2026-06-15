@@ -325,11 +325,11 @@ test("transaction import preview parses rows, flags duplicates and validation er
     "bad-date,Sin fecha,12.00,expense,EUR"
   ].join("\n");
 
-  const preview = await service.previewTransactionImport(
-    workspaceId,
-    "preview.csv",
-    Buffer.from(csv, "utf8").toString("base64")
-  );
+  const preview = await service.previewTransactionImport(workspaceId, {
+    source: "file",
+    filename: "preview.csv",
+    contentBase64: Buffer.from(csv, "utf8").toString("base64")
+  });
 
   assert.equal(preview.rows, 3);
   assert.equal(preview.duplicates.length, 1);
@@ -345,11 +345,11 @@ test("transaction import execution persists valid rows and records the batch", a
     "bad-date,Sin fecha,12.00,expense,EUR"
   ].join("\n");
 
-  const result = await service.executeTransactionImport(
-    workspaceId,
-    "import.csv",
-    Buffer.from(csv, "utf8").toString("base64")
-  );
+  const result = await service.executeTransactionImport(workspaceId, {
+    source: "file",
+    filename: "import.csv",
+    contentBase64: Buffer.from(csv, "utf8").toString("base64")
+  });
 
   assert.equal(result.createdCount, 1);
   assert.equal(result.duplicateCount, 1);
@@ -376,6 +376,58 @@ test("transaction import execution persists valid rows and records the batch", a
   assert.ok(
     workspaceData.imports.some(
       (item) => item.source === "csv" && item.rows === 1
+    )
+  );
+});
+
+test("pasted transaction import preview parses spreadsheet-style tabular data", async () => {
+  const pasted = [
+    "fecha\tdescription\timporte\ttipo\tmoneda",
+    "15/06/2026\tNomina pegada\t2200,50\tincome\tEUR",
+    "16/06/2026\tSupermercado pegado\t88,10\texpense\tEUR",
+    "sin-fecha\tFila rota\t12,00\texpense\tEUR"
+  ].join("\n");
+
+  const preview = await service.previewTransactionImport(workspaceId, {
+    source: "pasted",
+    pastedText: pasted
+  });
+
+  assert.equal(preview.filename, "pasted-table.txt");
+  assert.equal(preview.rows, 3);
+  assert.equal(preview.validRows.length, 2);
+  assert.equal(preview.errors.length, 1);
+  assert.equal(preview.validRows[0].date, "2026-06-15");
+  assert.equal(preview.validRows[0].amount, 2200.5);
+});
+
+test("pasted transaction import execution persists valid rows and records pasted source", async () => {
+  const pasted = [
+    "date\tdescription\tamount\ttype\tcurrency",
+    "2026-06-13\tBizum vivienda\t231.88\texpense\tEUR",
+    "2026-06-27\tAhorro pegado\t300.00\tsaving_contribution\tEUR",
+    "bad-date\tSin fecha\t12.00\texpense\tEUR"
+  ].join("\n");
+
+  const result = await service.executeTransactionImport(workspaceId, {
+    source: "pasted",
+    pastedText: pasted
+  });
+
+  assert.equal(result.createdCount, 1);
+  assert.equal(result.duplicateCount, 1);
+  assert.equal(result.errorCount, 1);
+  assert.equal(result.importBatch.source, "pasted");
+  assert.ok(
+    result.createdTransactions.some(
+      (transaction) => transaction.description === "Ahorro pegado"
+    )
+  );
+
+  const workspaceData = await service.getWorkspaceData(workspaceId);
+  assert.ok(
+    workspaceData.imports.some(
+      (item) => item.source === "pasted" && item.rows === 1
     )
   );
 });

@@ -1,0 +1,4 @@
+- [x] Extender el contrato compartido y la API frontend para aceptar importación desde texto pegado además de fichero (R1, R5, R6)
+- [x] Adaptar el backend para parsear texto tabular pegado con autodetección básica de delimitador y cabeceras reutilizando el pipeline actual (R1, R2, R3, R4, R5, R6)
+- [x] Añadir en `Movimientos` una UX de pegado con textarea, preview clara y ejecución real del import sobre el workspace activo (R1, R5, R6)
+- [x] Extender la suite ejecutable para cubrir preview e import real desde texto pegado y confirmar que `./init.sh` sigue verde (R7)

@@ -10,6 +10,19 @@
   },
   "features": [
     {
+      "id": "add_pasted_table_transaction_import",
+      "title": "Add pasted table transaction import",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir importar movimientos pegando directamente una tabla copiada desde Google Sheets, Excel o una tabla web, reutilizando el flujo actual de preview e importación real.",
+      "evidence": [
+        "La página de movimientos ya permite pegar una tabla y lanzar preview desde portapapeles además del flujo por fichero",
+        "La API de importación ya acepta origen `pasted` y reutiliza el mismo pipeline de validación, deduplicación e importación real",
+        "La suite ejecutable ya cubre preview e importación persistente desde texto tabular pegado",
+        "`npm run typecheck`, `npm run test` y `./init.sh` pasan tras introducir el flujo de pegado"
+      ]
+    },
+    {
       "id": "add_transaction_import_execution_and_sheets_to_postgres_bootstrap",
       "title": "Add transaction import execution and Sheets-to-Postgres bootstrap",
       "status": "done",

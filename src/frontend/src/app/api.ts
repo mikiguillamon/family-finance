@@ -22,6 +22,20 @@ import {
   WorkspaceInvitation
 } from "@family-finance/domain";
 
+type TransactionImportPayload =
+  | {
+      workspaceId: string;
+      source: "file";
+      filename: string;
+      contentBase64: string;
+    }
+  | {
+      workspaceId: string;
+      source: "pasted";
+      pastedText: string;
+      filename?: string;
+    };
+
 const API_BASE = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:4000"
 ).replace(/\/$/, "");
@@ -191,20 +205,12 @@ export const api = {
         body: JSON.stringify(payload)
       }
     ),
-  transactionImportPreview: (payload: {
-    workspaceId: string;
-    filename: string;
-    contentBase64: string;
-  }) =>
+  transactionImportPreview: (payload: TransactionImportPayload) =>
     request<TransactionImportPreview>("/transactions/import", {
       method: "POST",
       body: JSON.stringify(payload)
     }),
-  transactionImportExecute: (payload: {
-    workspaceId: string;
-    filename: string;
-    contentBase64: string;
-  }) =>
+  transactionImportExecute: (payload: TransactionImportPayload) =>
     request<TransactionImportExecutionResult>("/transactions/import/execute", {
       method: "POST",
       body: JSON.stringify(payload)
