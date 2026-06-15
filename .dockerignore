@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log
+src/frontend/dist
+src/backend/dist
+src/shared/domain/dist
+apps
+packages
+.codex
+.agents
+Bases
+specs
+progress

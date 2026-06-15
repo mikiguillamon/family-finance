@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanzas 2026 · Chufi & Miki</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; }
+.db { padding: 1.5rem 1rem; max-width: 900px; margin: 0 auto; }
+.section-label { font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #888; margin-bottom: 1rem; }
+.pill-row { display: flex; gap: 8px; margin-bottom: 2rem; flex-wrap: wrap; }
+.pill { font-size: 12px; padding: 4px 14px; border-radius: 20px; border: 0.5px solid #ccc; background: #eee; color: #555; cursor: pointer; transition: all .15s; }
+.pill.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.top-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 12px; }
+.curr { font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 0.5px solid #ccc; cursor: pointer; background: transparent; color: #555; }
+.curr.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.currency-toggle { display: flex; gap: 6px; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 2rem; }
+.metric-card { background: #ebebeb; border-radius: 8px; padding: 1rem 1.25rem; }
+.metric-card .label { font-size: 11px; color: #888; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+.metric-card .value { font-size: 22px; font-weight: 500; }
+.metric-card .sub { font-size: 12px; color: #888; margin-top: 4px; }
+.tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; margin-top: 6px; }
+.tag-green { background: #e8f5e9; color: #2e7d32; }
+.tag-red { background: #fdecea; color: #b71c1c; }
+.tag-blue { background: #e3f2fd; color: #1565c0; }
+.tag-gray { background: #eee; color: #888; }
+.card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 1.25rem; }
+.card h3 { font-size: 14px; font-weight: 500; margin-bottom: 1rem; }
+.qtabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+.qtab { font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 0.5px solid #ccc; cursor: pointer; background: transparent; color: #555; }
+.qtab.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.flujo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 2rem; }
+.flujo-inner { display: flex; align-items: center; gap: 1.25rem; }
+.flujo-donut-wrap { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+.flujo-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+.flujo-center .fc-val { font-size: 14px; font-weight: 500; }
+.flujo-center .fc-label { font-size: 10px; color: #888; }
+.flujo-stats { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.flujo-stat { display: flex; align-items: center; gap: 8px; }
+.fs-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.fs-label { font-size: 12px; color: #888; flex: 1; }
+.fs-val { font-size: 13px; font-weight: 500; }
+.fs-pct { font-size: 11px; color: #888; min-width: 30px; text-align: right; }
+.no-data-msg { font-size: 12px; color: #888; text-align: center; padding: 2rem 0; }
+.cat-donut-wrap { display: flex; align-items: center; gap: 1.5rem; }
+.cat-legend { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.cat-legend-item { display: flex; justify-content: space-between; font-size: 12px; color: #888; }
+.cat-legend-item span:first-child { display: flex; align-items: center; gap: 6px; }
+.clc { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #888; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { font-size: 11px; font-weight: 500; color: #888; text-align: right; padding: 6px 10px; border-bottom: 0.5px solid #e0e0e0; }
+thead th:first-child { text-align: left; }
+tbody tr:hover { background: #f9f9f9; }
+tbody td { padding: 8px 10px; text-align: right; border-bottom: 0.5px solid #e0e0e0; }
+tbody td:first-child { text-align: left; font-weight: 500; }
+.row-ingresos td { color: #1565c0; } .row-ingresos td:first-child { color: #1a1a1a; }
+.row-gastos td { color: #b71c1c; } .row-gastos td:first-child { color: #1a1a1a; }
+.row-ahorro td { color: #2e7d32; } .row-ahorro td:first-child { color: #1a1a1a; }
+.trimestral-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 2rem; }
+.trim-card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 1rem; }
+.trim-card h4 { font-size: 12px; font-weight: 500; color: #888; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.trim-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.trim-row .tl { font-size: 12px; color: #888; }
+.trim-row .tv { font-size: 13px; font-weight: 500; }
+.meta-banner { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 2rem; }
+.meta-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+.meta-numbers { display: flex; gap: 2rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.mn-label { font-size: 11px; color: #888; margin-bottom: 3px; text-transform: uppercase; letter-spacing: .04em; }
+.mn-val { font-size: 20px; font-weight: 500; }
+.progress-wrap { height: 10px; background: #eee; border-radius: 10px; overflow: hidden; }
+.progress-bar { height: 100%; border-radius: 10px; background: #5aaa7a; transition: width .4s ease; }
+.progress-labels { display: flex; justify-content: space-between; margin-top: 5px; }
+.progress-labels span { font-size: 11px; color: #888; }
+.month-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.month-back { font-size: 12px; color: #888; cursor: pointer; padding: 4px 12px; border-radius: 20px; border: 0.5px solid #ccc; background: transparent; }
+.month-back:hover { background: #eee; }
+.month-title { font-size: 18px; font-weight: 500; }
+.month-subtitle { font-size: 12px; color: #888; margin-left: auto; }
+.month-donut-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 2rem; }
+.empty-month { text-align: center; padding: 3rem 1rem; color: #888; }
+.empty-month .em-icon { font-size: 32px; margin-bottom: 1rem; }
+.empty-month .em-title { font-size: 16px; font-weight: 500; margin-bottom: 6px; color: #1a1a1a; }
+.empty-month .em-sub { font-size: 13px; }
+
+/* Loading & error states */
+#loading-overlay {
+  position: fixed; inset: 0; background: rgba(245,245,243,0.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 100; gap: 16px;
+}
+.spinner { width: 36px; height: 36px; border: 3px solid #e0e0e0; border-top-color: #1a1a2e; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 13px; color: #888; }
+#error-banner {
+  display: none; background: #fdecea; border: 0.5px solid #f5c6c6;
+  border-radius: 10px; padding: .75rem 1rem; margin-bottom: 1.5rem;
+  font-size: 13px; color: #b71c1c; align-items: center; gap: 10px;
+}
+#error-banner.visible { display: flex; }
+
+/* Refresh button */
+.refresh-btn {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; padding: 5px 14px; border-radius: 20px;
+  border: 0.5px solid #ccc; cursor: pointer; background: #fff; color: #555;
+  transition: all .15s;
+}
+.refresh-btn:hover { background: #eee; }
+.refresh-btn.spinning .refresh-icon { animation: spin .7s linear infinite; display: inline-block; }
+.refresh-icon { font-size: 13px; }
+.last-updated { font-size: 11px; color: #aaa; margin-top: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Cargando datos desde Google Sheets...</div>
+</div>
+
+<div class="db">
+
+  <div class="top-bar">
+    <div>
+      <div style="font-size:22px;font-weight:500;letter-spacing:-0.5px;">Finanzas 2026</div>
+      <div style="font-size:13px;color:#888;margin-top:4px;">Seguimiento compartido · Chufi & Miki</div>
+      <div class="last-updated" id="last-updated"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+      <div>
+        <div style="font-size:11px;color:#888;margin-bottom:5px;">Ver ingresos/gastos en</div>
+        <div class="currency-toggle">
+          <button class="curr active" onclick="setCurr('EUR',this)">EUR</button>
+          <button class="curr" onclick="setCurr('USD',this)">USD</button>
+          <button class="curr" onclick="setCurr('ARS',this)">ARS</button>
+        </div>
+      </div>
+      <button class="refresh-btn" onclick="loadData()" id="refresh-btn">
+        <span class="refresh-icon">↻</span> Refrescar datos
+      </button>
+    </div>
+  </div>
+
+  <!-- Error banner -->
+  <div id="error-banner">
+    ⚠️ <span id="error-msg">No se pudo conectar con el webhook. Mostrando datos de ejemplo.</span>
+    <button onclick="loadData()" style="margin-left:auto;font-size:11px;padding:2px 10px;border-radius:20px;border:0.5px solid #f5c6c6;background:transparent;color:#b71c1c;cursor:pointer;">Reintentar</button>
+  </div>
+
+  <!-- SECCIÓN AHORROS POR MONEDA -->
+  <div id="savings-section" style="margin-bottom:2rem;">
+    <div class="section-label">Ahorros por moneda</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+
+      <div class="card" style="border-left:3px solid #5aaa7a;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.05em;">EUR · Euro</div>
+            <div style="font-size:22px;font-weight:500;margin-top:4px;" id="sav-eur-monto">€ —</div>
+          </div>
+          <span style="font-size:10px;padding:3px 8px;border-radius:20px;background:#e8f5e9;color:#2e7d32;">Inmediato</span>
+        </div>
+        <div style="font-size:12px;color:#888;" id="sav-eur-donde">—</div>
+        <div style="font-size:11px;color:#aaa;margin-top:6px;" id="sav-eur-equiv"></div>
+      </div>
+
+      <div class="card" style="border-left:3px solid #f4a94e;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.05em;">USD · Dólar</div>
+            <div style="font-size:22px;font-weight:500;margin-top:4px;" id="sav-usd-monto">$ —</div>
+          </div>
+          <span style="font-size:10px;padding:3px 8px;border-radius:20px;background:#fff3e0;color:#e65100;">No inmediato</span>
+        </div>
+        <div style="font-size:12px;color:#888;" id="sav-usd-donde">—</div>
+        <div style="font-size:11px;color:#aaa;margin-top:6px;" id="sav-usd-equiv"></div>
+      </div>
+
+      <div class="card" style="border-left:3px solid #b06fc4;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.05em;">ARS · Peso argentino</div>
+            <div style="font-size:22px;font-weight:500;margin-top:4px;" id="sav-ars-monto">$ —</div>
+          </div>
+          <span style="font-size:10px;padding:3px 8px;border-radius:20px;background:#f3e5f5;color:#6a1b9a;">Limitado</span>
+        </div>
+        <div style="font-size:12px;color:#888;" id="sav-ars-donde">—</div>
+        <div style="font-size:11px;color:#aaa;margin-top:6px;" id="sav-ars-equiv"></div>
+      </div>
+
+    </div>
+    <!-- Totales consolidados -->
+    <div style="background:#fff;border:0.5px solid #e0e0e0;border-radius:12px;padding:1rem 1.25rem;margin-top:12px;display:flex;gap:2rem;flex-wrap:wrap;align-items:center;">
+      <div>
+        <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;">Total consolidado en EUR</div>
+        <div style="font-size:20px;font-weight:500;color:#2e7d32;" id="sav-total-eur">€ —</div>
+      </div>
+      <div style="width:0.5px;background:#e0e0e0;align-self:stretch;"></div>
+      <div style="font-size:11px;color:#aaa;flex:1;" id="sav-fx-info">Cargando tipo de cambio...</div>
+      <div style="font-size:11px;color:#aaa;" id="sav-fx-time"></div>
+    </div>
+  </div>
+
+  <div class="pill-row">
+    <span class="pill active" onclick="showView('anual',this)">Resumen anual</span>
+    <span class="pill" onclick="showView('enero',this)">Ene</span>
+    <span class="pill" onclick="showView('febrero',this)">Feb</span>
+    <span class="pill" onclick="showView('marzo',this)">Mar</span>
+    <span class="pill" onclick="showView('abril',this)">Abr</span>
+    <span class="pill" onclick="showView('mayo',this)">May</span>
+    <span class="pill" onclick="showView('junio',this)">Jun</span>
+    <span class="pill" onclick="showView('julio',this)">Jul</span>
+    <span class="pill" onclick="showView('agosto',this)">Ago</span>
+    <span class="pill" onclick="showView('septiembre',this)">Sep</span>
+    <span class="pill" onclick="showView('octubre',this)">Oct</span>
+    <span class="pill" onclick="showView('noviembre',this)">Nov</span>
+    <span class="pill" onclick="showView('diciembre',this)">Dic</span>
+  </div>
+
+  <!-- ===== VISTA ANUAL ===== -->
+  <div id="view-anual">
+    <div class="section-label">Meta de ahorro anual</div>
+    <div class="meta-banner">
+      <div class="meta-top">
+        <div style="font-size:14px;font-weight:500;">🎯 Meta 2026</div>
+        <button class="curr" onclick="editMeta()">✏️ Editar meta</button>
+      </div>
+      <div class="meta-numbers">
+        <div><div class="mn-label">Meta anual</div><div class="mn-val" style="color:#1565c0" id="meta-goal">€ —</div></div>
+        <div><div class="mn-label">Ahorrado hasta hoy</div><div class="mn-val" style="color:#2e7d32" id="meta-saved">€ —</div></div>
+        <div><div class="mn-label">Falta para la meta</div><div class="mn-val" style="color:#b71c1c" id="meta-left">€ —</div></div>
+        <div><div class="mn-label">Progreso</div><div class="mn-val" id="meta-pct">—</div></div>
+        <div><div class="mn-label">Promedio mensual necesario</div><div class="mn-val" id="meta-monthly">— / mes</div></div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="meta-bar" style="width:0%"></div></div>
+      <div class="progress-labels"><span>Ene 2026</span><span id="meta-bar-label">—</span><span>Dic 2026</span></div>
+    </div>
+
+    <div class="section-label">Resumen del año</div>
+    <div class="metrics">
+      <div class="metric-card"><div class="label">Ingresos totales</div><div class="value" id="an-ing">€ —</div><div class="sub">Chufi + Miki</div></div>
+      <div class="metric-card"><div class="label">Gastos totales</div><div class="value" id="an-gas">€ —</div><div class="tag tag-gray" id="an-gas-tag">—</div></div>
+      <div class="metric-card"><div class="label">Ahorro neto</div><div class="value" id="an-aho">€ —</div><div class="tag tag-gray" id="an-aho-tag">—</div></div>
+      <div class="metric-card"><div class="label">Mes actual</div><div class="value" id="an-mes">—</div><div class="sub">Datos actualizados</div></div>
+    </div>
+
+    <div class="flujo-row">
+      <div class="card">
+        <h3>Flujo de dinero</h3>
+        <div class="qtabs">
+          <button class="qtab active" onclick="setFlujoQ(0,this)">Anual</button>
+          <button class="qtab" onclick="setFlujoQ(1,this)">Q1</button>
+          <button class="qtab" onclick="setFlujoQ(2,this)">Q2</button>
+          <button class="qtab" onclick="setFlujoQ(3,this)">Q3</button>
+          <button class="qtab" onclick="setFlujoQ(4,this)">Q4</button>
+        </div>
+        <div class="flujo-inner">
+          <div class="flujo-donut-wrap">
+            <canvas id="cFlujo" width="140" height="140"></canvas>
+            <div class="flujo-center"><div class="fc-val" id="fcVal">—</div><div class="fc-label" id="fcLbl">ingresos</div></div>
+          </div>
+          <div class="flujo-stats" id="flujoStats"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Gastos por categoría</h3>
+        <div class="qtabs">
+          <button class="qtab active" onclick="setCatQ(0,this)">Q1</button>
+          <button class="qtab" onclick="setCatQ(1,this)">Q2</button>
+          <button class="qtab" onclick="setCatQ(2,this)">Q3</button>
+          <button class="qtab" onclick="setCatQ(3,this)">Q4</button>
+        </div>
+        <div class="cat-donut-wrap" id="catWrap">
+          <div style="position:relative;width:160px;height:160px;flex-shrink:0;"><canvas id="cCat" width="160" height="160"></canvas></div>
+          <div class="cat-legend" id="catLegend"></div>
+        </div>
+        <div id="catNoData" class="no-data-msg" style="display:none;">Sin datos para este trimestre aún</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:2rem;">
+      <h3>Ingresos y gastos por mes</h3>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#3a6bc4"></div>Ingresos</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e07070"></div>Gastos</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#5aaa7a"></div>Ahorro</div>
+      </div>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="cBar" width="600" height="220"></canvas></div>
+    </div>
+
+    <div class="section-label">Seguimiento mensual</div>
+    <div style="background:#fff;border:0.5px solid #e0e0e0;border-radius:12px;overflow:hidden;margin-bottom:2rem;">
+      <table>
+        <thead><tr><th>Categoría</th><th>Ene</th><th>Feb</th><th>Mar</th><th>Abr</th><th>May</th><th>Jun</th><th>Jul</th><th>Ago</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dic</th></tr></thead>
+        <tbody id="tabla-mensual">
+          <tr class="row-ingresos"><td>Ingresos</td><td colspan="12" style="text-align:center;color:#aaa;">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-label">Monitoreo trimestral</div>
+    <div class="trimestral-grid" id="trimestral-grid">
+      <div class="trim-card"><h4>1er Trimestre</h4><div class="no-data-msg" style="padding:1rem 0;">—</div></div>
+      <div class="trim-card"><h4>2do Trimestre</h4><div class="no-data-msg" style="padding:1rem 0;">—</div></div>
+      <div class="trim-card"><h4>3er Trimestre</h4><div class="no-data-msg" style="padding:1rem 0;">—</div></div>
+      <div class="trim-card"><h4>4to Trimestre</h4><div class="no-data-msg" style="padding:1rem 0;">—</div></div>
+    </div>
+  </div>
+
+  <!-- ===== VISTA MENSUAL ===== -->
+  <div id="view-mes" style="display:none;">
+    <div class="month-header">
+      <button class="month-back" onclick="showView('anual', document.querySelector('.pill'))">← Resumen anual</button>
+      <div class="month-title" id="month-title">—</div>
+      <div class="month-subtitle" id="month-subtitle">—</div>
+    </div>
+    <div class="section-label">Resumen del mes</div>
+    <div class="metrics">
+      <div class="metric-card"><div class="label">Ingresos</div><div class="value" id="mm-ing">€ —</div><div class="sub">Chufi + Miki</div></div>
+      <div class="metric-card"><div class="label">Gastos</div><div class="value" id="mm-gas">€ —</div><div id="mm-gas-tag" class="tag tag-gray">—</div></div>
+      <div class="metric-card"><div class="label">Ahorro</div><div class="value" id="mm-aho">€ —</div><div id="mm-aho-tag" class="tag tag-gray">—</div></div>
+      <div class="metric-card"><div class="label">Balance</div><div class="value" id="mm-bal">€ —</div><div class="sub" id="mm-bal-sub">—</div></div>
+    </div>
+    <div class="month-donut-row" id="month-has-data">
+      <div class="card">
+        <h3>Flujo del mes</h3>
+        <div class="flujo-inner">
+          <div class="flujo-donut-wrap">
+            <canvas id="cMesFlujo" width="140" height="140"></canvas>
+            <div class="flujo-center"><div class="fc-val" id="mfVal">—</div><div class="fc-label">ingresos</div></div>
+          </div>
+          <div class="flujo-stats" id="mesFlujoStats"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Gastos por categoría</h3>
+        <div class="cat-donut-wrap">
+          <div style="position:relative;width:140px;height:140px;flex-shrink:0;"><canvas id="cMesCat" width="140" height="140"></canvas></div>
+          <div class="cat-legend" id="mesCatLegend"></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-label">Detalle por categoría</div>
+    <div style="background:#fff;border:0.5px solid #e0e0e0;border-radius:12px;overflow:hidden;margin-bottom:2rem;" id="month-table-wrap">
+      <table>
+        <thead><tr><th>Categoría</th><th>Chufi</th><th>Miki</th><th>Total</th><th>% del gasto</th></tr></thead>
+        <tbody id="month-cat-body"></tbody>
+      </table>
+    </div>
+    <div id="month-no-data" class="empty-month" style="display:none;">
+      <div class="em-icon">📭</div>
+      <div class="em-title">Sin datos para este mes</div>
+      <div class="em-sub">Los datos aparecerán cuando estén disponibles en Google Sheets.</div>
+    </div>
+  </div>
+
+</div><!-- /db -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+//  CONFIGURACIÓN — Miki: solo tocar esta sección
+// ═══════════════════════════════════════════════════════════════════════
+
+const CONFIG = {
+  WEBHOOK_URL: 'https://TU_N8N_INSTANCE/webhook/finanzas-2026',
+  ANIO: 2026,
+  META_AHORRO: 20000,
+  FX_EUR_URL: 'https://api.frankfurter.app/latest?from=EUR&to=USD,ARS',
+  FX_ARS_URL: 'https://api.bluelytics.com.ar/v2/latest'
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+//  CONTRATO JSON — Lo que n8n tiene que devolver
+//  Miki: el webhook de n8n debe responder con este formato exacto.
+//
+//  IMPORTANTE: todos los montos vienen en su moneda ORIGINAL.
+//  Cada campo numérico tiene su "moneda" asociada: "EUR" | "USD" | "ARS"
+//
+//  {
+//    "meta": {
+//      "generado": "2026-05-16T22:00:00Z",
+//      "mes_actual": "mayo"
+//    },
+//
+//    // Ahorros actuales por moneda y liquidez
+//    "ahorros": {
+//      "EUR": { "monto": 8500,    "liquidez": "inmediata",  "donde": "Cuenta bancaria" },
+//      "USD": { "monto": 2200,    "liquidez": "no_inmediata","donde": "Efectivo en casa" },
+//      "ARS": { "monto": 850000,  "liquidez": "limitada",   "donde": "Cuenta Argentina" }
+//    },
+//
+//    // Totales anuales — cada uno en su moneda
+//    "anual": {
+//      "EUR": { "ingresos": 28400, "gastos": 14820, "ahorro": 13580 },
+//      "USD": { "ingresos": 1200,  "gastos": 800,   "ahorro": 400   },
+//      "ARS": { "ingresos": 500000,"gastos": 320000, "ahorro": 180000}
+//    },
+//
+//    // Trimestral por moneda
+//    "trimestral": {
+//      "EUR": [
+//        { "label": "1er Trimestre", "ingresos": 7200, "gastos": 3470, "ahorro": 3730 },
+//        { "label": "2do Trimestre", "ingresos": 7800, "gastos": 3750, "ahorro": 4050 },
+//        { "label": "3er Trimestre", "ingresos": null, "gastos": null, "ahorro": null },
+//        { "label": "4to Trimestre", "ingresos": null, "gastos": null, "ahorro": null }
+//      ],
+//      "USD": [ ... ],
+//      "ARS": [ ... ]
+//    },
+//
+//    // % de gastos por categoría por trimestre (moneda principal EUR)
+//    "cat_trimestral": [
+//      [40, 8, 20, 10, 8, 4, 7, 3],
+//      [38, 10, 22, 12, 6, 5, 4, 3],
+//      null, null
+//    ],
+//
+//    // Detalle mensual — cada transacción en su moneda original
+//    "mensual": {
+//      "enero": {
+//        "EUR": { "ingresos": 2400, "gastos": 1180, "ahorro": 1220 },
+//        "USD": { "ingresos": 0,    "gastos": 200,  "ahorro": 0    },
+//        "ARS": { "ingresos": 0,    "gastos": 85000,"ahorro": 0    },
+//        "categorias": {
+//          "chufi": [420, 40, 80, 70, 30, 0, 0, 580],
+//          "miki":  [380, 30, 70,  0,  0, 0, 0, 540]
+//        }
+//      },
+//      ...
+//      "junio": null
+//    }
+//  }
+// ═══════════════════════════════════════════════════════════════════════
+
+// FALLBACK — datos de ejemplo si el webhook no responde
+const FALLBACK_DATA = {
+  meta: { generado: new Date().toISOString(), mes_actual: 'mayo' },
+  ahorros: {
+    EUR: { monto: 8500,   liquidez: 'inmediata',    donde: 'Cuenta bancaria'   },
+    USD: { monto: 2200,   liquidez: 'no_inmediata', donde: 'Efectivo en casa'  },
+    ARS: { monto: 850000, liquidez: 'limitada',     donde: 'Cuenta Argentina'  }
+  },
+  anual: {
+    EUR: { ingresos: 28400, gastos: 14820, ahorro: 13580 },
+    USD: { ingresos: 1200,  gastos: 800,   ahorro: 400   },
+    ARS: { ingresos: 500000,gastos: 320000,ahorro: 180000 }
+  },
+  trimestral: {
+    EUR: [
+      { label:'1er Trimestre', ingresos:7200,  gastos:3470,  ahorro:3730  },
+      { label:'2do Trimestre', ingresos:7800,  gastos:3750,  ahorro:4050  },
+      { label:'3er Trimestre', ingresos:null,  gastos:null,  ahorro:null  },
+      { label:'4to Trimestre', ingresos:null,  gastos:null,  ahorro:null  }
+    ],
+    USD: [
+      { label:'1er Trimestre', ingresos:600,   gastos:400,   ahorro:200   },
+      { label:'2do Trimestre', ingresos:600,   gastos:400,   ahorro:200   },
+      { label:'3er Trimestre', ingresos:null,  gastos:null,  ahorro:null  },
+      { label:'4to Trimestre', ingresos:null,  gastos:null,  ahorro:null  }
+    ],
+    ARS: [
+      { label:'1er Trimestre', ingresos:250000,gastos:160000,ahorro:90000 },
+      { label:'2do Trimestre', ingresos:250000,gastos:160000,ahorro:90000 },
+      { label:'3er Trimestre', ingresos:null,  gastos:null,  ahorro:null  },
+      { label:'4to Trimestre', ingresos:null,  gastos:null,  ahorro:null  }
+    ]
+  },
+  cat_trimestral: [
+    [40,8,20,10,8,4,7,3],
+    [38,10,22,12,6,5,4,3],
+    null, null
+  ],
+  mensual: {
+    enero:    { EUR:{ingresos:2400,gastos:1180,ahorro:1220}, USD:{ingresos:0,gastos:200,ahorro:0}, ARS:{ingresos:0,gastos:85000,ahorro:0}, categorias:{chufi:[420,40,80,70,30,0,0,580], miki:[380,30,70,0,0,0,0,540]} },
+    febrero:  { EUR:{ingresos:2400,gastos:1090,ahorro:1310}, USD:{ingresos:0,gastos:0,  ahorro:0}, ARS:{ingresos:0,gastos:70000,ahorro:0}, categorias:{chufi:[410,35,75,80,20,0,0,690], miki:[370,25,65,0,0,0,0,620]} },
+    marzo:    { EUR:{ingresos:2400,gastos:1200,ahorro:1200}, USD:{ingresos:0,gastos:200,ahorro:0}, ARS:{ingresos:0,gastos:80000,ahorro:0}, categorias:{chufi:[420,50,90,80,40,0,0,620], miki:[380,35,75,0,0,0,0,580]} },
+    abril:    { EUR:{ingresos:2600,gastos:1350,ahorro:1250}, USD:{ingresos:600,gastos:0,ahorro:600},ARS:{ingresos:0,gastos:85000,ahorro:0}, categorias:{chufi:[420,45,90,80,80,0,100,635],miki:[380,40,80,0,55,0,60,615]}},
+    mayo:     { EUR:{ingresos:2600,gastos:1200,ahorro:1400}, USD:{ingresos:600,gastos:0,ahorro:600},ARS:{ingresos:0,gastos:80000,ahorro:0}, categorias:{chufi:[420,45,90,80,40,0,0,725], miki:[380,30,70,0,0,0,0,675]} },
+    junio:null, julio:null, agosto:null, septiembre:null,
+    octubre:null, noviembre:null, diciembre:null
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+//  LÓGICA DEL DASHBOARD — no tocar
+// ═══════════════════════════════════════════════════════════════════════
+
+const CATS     = ['Vivienda','Delivery','Weekly','Beauty','Ropa & Deco','Viajes','Argentina','Ahorro'];
+const CAT_ICONS= ['🏠','🛵','🗓','💅','👗','✈️','🇦🇷','💰'];
+const COLS     = ['#3a6bc4','#e07070','#f4a94e','#b06fc4','#5aaa7a','#4ec4c4','#e0a0a0','#7a9ccf'];
+const MESES    = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const TRIMESTRE= ['Q1','Q1','Q1','Q2','Q2','Q2','Q3','Q3','Q3','Q4','Q4','Q4'];
+const TRIM_LABELS = ['1er Trimestre','2do Trimestre','3er Trimestre','4to Trimestre'];
+
+let DATA = null;
+let flujoChart, catChart, barChart, mesFlujoChart, mesCatChart;
+let currentView = 'anual';
+let currentMeta = CONFIG.META_AHORRO;
+
+function fmt(n)  { return '€\u00a0' + (n||0).toLocaleString('es-ES'); }
+function fmtk(n) { return '€\u00a0' + (n >= 1000 ? (n/1000).toFixed(1)+'k' : (n||0).toLocaleString('es-ES')); }
+function fmtDash(n) { return n != null ? fmt(n) : '—'; }
+
+// ── tipos de cambio ──
+let FX = { EUR: 1, USD: 1.08, ARS: 1200 }; // fallback hasta que cargue la API
+
+async function loadFX() {
+  try {
+    const [resFrank, resArs] = await Promise.all([
+      fetch(CONFIG.FX_EUR_URL),
+      fetch(CONFIG.FX_ARS_URL)
+    ]);
+    const frank = await resFrank.json();
+    const arsData = await resArs.json();
+    FX.USD = frank.rates.USD;
+    FX.ARS = arsData.oficial.value_sell; // tipo de cambio oficial venta
+    document.getElementById('sav-fx-info').textContent =
+      `1 EUR = ${FX.USD.toFixed(2)} USD · 1 EUR = ${Math.round(FX.ARS).toLocaleString('es-ES')} ARS (oficial)`;
+    document.getElementById('sav-fx-time').textContent =
+      'TC actualizado ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit',minute:'2-digit'});
+  } catch(e) {
+    document.getElementById('sav-fx-info').textContent = 'No se pudo obtener el tipo de cambio. Usando valores de referencia.';
+  }
+}
+
+function toEUR(monto, moneda) {
+  if (moneda === 'EUR') return monto;
+  if (moneda === 'USD') return monto / FX.USD;
+  if (moneda === 'ARS') return monto / FX.ARS;
+  return monto;
+}
+
+function fmtCurr(n, moneda) {
+  const symbols = { EUR: '€', USD: '$', ARS: '$' };
+  return (symbols[moneda]||'') + ' ' + Math.round(n).toLocaleString('es-ES');
+}
+
+// ── fetch ──
+async function loadData() {
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('spinning');
+  btn.querySelector('.refresh-icon').textContent = '↻';
+  document.getElementById('error-banner').classList.remove('visible');
+  document.getElementById('loading-overlay').style.display = 'flex';
+
+  try {
+    const [res] = await Promise.all([
+      fetch(CONFIG.WEBHOOK_URL, { method: 'GET', headers: { 'Accept': 'application/json' } }),
+      loadFX()
+    ]);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    DATA = await res.json();
+    document.getElementById('last-updated').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit',minute:'2-digit'});
+  } catch (e) {
+    DATA = FALLBACK_DATA;
+    await loadFX();
+    document.getElementById('error-msg').textContent = `No se pudo conectar con el webhook (${e.message}). Mostrando datos de ejemplo.`;
+    document.getElementById('error-banner').classList.add('visible');
+    document.getElementById('last-updated').textContent = 'Mostrando datos de ejemplo';
+  } finally {
+    document.getElementById('loading-overlay').style.display = 'none';
+    btn.classList.remove('spinning');
+    renderAll();
+  }
+}
+
+// ── render completo ──
+function renderAll() {
+  renderAhorros();
+  renderAnual();
+  renderCharts();
+  if (currentView !== 'anual') showView(currentView, null, true);
+}
+
+// ── ahorros por moneda ──
+function renderAhorros() {
+  if (!DATA || !DATA.ahorros) return;
+  const a = DATA.ahorros;
+
+  const eurMonto = a.EUR?.monto || 0;
+  const usdMonto = a.USD?.monto || 0;
+  const arsMonto = a.ARS?.monto || 0;
+
+  document.getElementById('sav-eur-monto').textContent = fmtCurr(eurMonto, 'EUR');
+  document.getElementById('sav-eur-donde').textContent = a.EUR?.donde || '—';
+  document.getElementById('sav-eur-equiv').textContent = '';
+
+  document.getElementById('sav-usd-monto').textContent = fmtCurr(usdMonto, 'USD');
+  document.getElementById('sav-usd-donde').textContent = a.USD?.donde || '—';
+  document.getElementById('sav-usd-equiv').textContent = usdMonto > 0
+    ? '≈ ' + fmtCurr(toEUR(usdMonto,'USD'), 'EUR') + ' al TC actual'
+    : '';
+
+  document.getElementById('sav-ars-monto').textContent = fmtCurr(arsMonto, 'ARS');
+  document.getElementById('sav-ars-donde').textContent = a.ARS?.donde || '—';
+  document.getElementById('sav-ars-equiv').textContent = arsMonto > 0
+    ? '≈ ' + fmtCurr(toEUR(arsMonto,'ARS'), 'EUR') + ' al TC oficial'
+    : '';
+
+  const totalEUR = eurMonto + toEUR(usdMonto,'USD') + toEUR(arsMonto,'ARS');
+  document.getElementById('sav-total-eur').textContent = fmtCurr(totalEUR, 'EUR');
+}
+
+let currMoneda = 'EUR';
+
+function setCurr(c, el) {
+  currMoneda = c;
+  document.querySelectorAll('.currency-toggle .curr').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  if (DATA) { renderAnual(); renderCharts(); }
+}
+
+function renderAnual() {
+  const monedaData = DATA.anual[currMoneda] || DATA.anual['EUR'];
+  const a = monedaData;
+  const sym = { EUR:'€', USD:'$', ARS:'$' }[currMoneda];
+
+  document.getElementById('an-ing').textContent = sym + ' ' + Math.round(a.ingresos).toLocaleString('es-ES');
+  document.getElementById('an-gas').textContent = sym + ' ' + Math.round(a.gastos).toLocaleString('es-ES');
+  document.getElementById('an-aho').textContent = sym + ' ' + Math.round(a.ahorro).toLocaleString('es-ES');
+  const tasaAho = Math.round(a.ahorro / a.ingresos * 100);
+  document.getElementById('an-gas-tag').textContent = Math.round(a.gastos/a.ingresos*100) + '% de ingresos';
+  document.getElementById('an-gas-tag').className = 'tag tag-red';
+  document.getElementById('an-aho-tag').textContent = tasaAho + '% tasa ahorro';
+  document.getElementById('an-aho-tag').className = 'tag tag-green';
+  document.getElementById('an-mes').textContent = MESES_ES[MESES.indexOf(DATA.meta.mes_actual)] + ' ' + CONFIG.ANIO;
+
+  // meta
+  const saved = a.ahorro;
+  const left  = Math.max(0, currentMeta - saved);
+  const pct   = Math.min(100, Math.round(saved / currentMeta * 100));
+  const mesesRestantes = 12 - MESES.indexOf(DATA.meta.mes_actual);
+  const monthly = Math.ceil(left / Math.max(1, mesesRestantes));
+  document.getElementById('meta-goal').textContent    = fmt(currentMeta);
+  document.getElementById('meta-saved').textContent   = fmt(saved);
+  document.getElementById('meta-left').textContent    = fmt(left);
+  document.getElementById('meta-pct').textContent     = pct + '%';
+  document.getElementById('meta-bar').style.width     = pct + '%';
+  document.getElementById('meta-bar-label').textContent = pct + '% completado · ' + MESES_ES[MESES.indexOf(DATA.meta.mes_actual)];
+  document.getElementById('meta-monthly').textContent = fmt(monthly) + ' / mes';
+
+  // tabla mensual — en moneda seleccionada
+  const meses12 = MESES.map(m => DATA.mensual[m]);
+  const sym2 = { EUR:'€', USD:'$', ARS:'$' }[currMoneda];
+  const rows = ['ingresos','gastos','ahorro'];
+  const labels = ['Ingresos','Gastos','Ahorro'];
+  const classes = ['row-ingresos','row-gastos','row-ahorro'];
+  document.getElementById('tabla-mensual').innerHTML = rows.map((r,i) =>
+    `<tr class="${classes[i]}"><td>${labels[i]} (${currMoneda})</td>${meses12.map(d => {
+      if (!d) return '<td>—</td>';
+      const val = d[currMoneda] ? d[currMoneda][r] : null;
+      return `<td>${val != null ? (sym2+' '+(val||0).toLocaleString('es-ES')) : '—'}</td>`;
+    }).join('')}</tr>`
+  ).join('');
+
+  // trimestral — en moneda seleccionada
+  const trimData = DATA.trimestral[currMoneda] || DATA.trimestral['EUR'];
+  document.getElementById('trimestral-grid').innerHTML = trimData.map((t, i) => `
+    <div class="trim-card"><h4>${TRIM_LABELS[i]}</h4>
+      ${t.ingresos != null ? `
+        <div class="trim-row"><span class="tl">Ingresos</span><span class="tv" style="color:#1565c0">${sym2} ${Math.round(t.ingresos).toLocaleString('es-ES')}</span></div>
+        <div class="trim-row"><span class="tl">Gastos</span><span class="tv" style="color:#b71c1c">${sym2} ${Math.round(t.gastos).toLocaleString('es-ES')}</span></div>
+        <div class="trim-row"><span class="tl">Ahorro</span><span class="tv" style="color:#2e7d32">${sym2} ${Math.round(t.ahorro).toLocaleString('es-ES')}</span></div>
+      ` : '<div class="no-data-msg" style="padding:1rem 0;">Sin datos aún</div>'}
+    </div>`
+  ).join('');
+}
+
+function renderCharts() {
+  const a = DATA.anual;
+  const m = MESES.map(k => DATA.mensual[k]);
+
+  // flujo anual
+  if (!flujoChart) {
+    flujoChart = new Chart(document.getElementById('cFlujo'), {
+      type: 'doughnut',
+      data: { labels:['Gastos','Ahorro'], datasets:[{ data:[a.gastos,a.ahorro], backgroundColor:['#e07070','#5aaa7a'], borderWidth:0 }] },
+      options: { responsive:false, cutout:'72%', plugins:{ legend:{display:false} } }
+    });
+  } else {
+    flujoChart.data.datasets[0].data = [a.gastos, a.ahorro]; flujoChart.update();
+  }
+  if (!catChart) {
+    catChart = new Chart(document.getElementById('cCat'), {
+      type: 'doughnut',
+      data: { labels:CATS, datasets:[{ data: DATA.cat_trimestral[0]||[1], backgroundColor: DATA.cat_trimestral[0]?COLS:['#e0e0e0'], borderWidth:0 }] },
+      options: { responsive:false, cutout:'68%', plugins:{ legend:{display:false} } }
+    });
+  }
+
+  // barras
+  const barData = {
+    labels: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
+    datasets: [
+      { label:'Ingresos', data: m.map(d=>d&&d[currMoneda]?d[currMoneda].ingresos:0), backgroundColor:'#3a6bc4', borderRadius:4, barPercentage:0.7 },
+      { label:'Gastos',   data: m.map(d=>d&&d[currMoneda]?d[currMoneda].gastos:0),   backgroundColor:'#e07070', borderRadius:4, barPercentage:0.7 },
+      { label:'Ahorro',   data: m.map(d=>d&&d[currMoneda]?d[currMoneda].ahorro:0),   backgroundColor:'#5aaa7a', borderRadius:4, barPercentage:0.7 }
+    ]
+  };
+  if (!barChart) {
+    barChart = new Chart(document.getElementById('cBar'), {
+      type: 'bar', data: barData,
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+        scales: { x:{grid:{display:false},ticks:{font:{size:11}}}, y:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:11},callback:v=>'€'+v.toLocaleString('es-ES')}} } }
+    });
+  } else {
+    barChart.data = barData; barChart.update();
+  }
+
+  if (!mesFlujoChart) {
+    mesFlujoChart = new Chart(document.getElementById('cMesFlujo'), {
+      type:'doughnut', data:{labels:['Gastos','Ahorro'],datasets:[{data:[1,0],backgroundColor:['#e07070','#5aaa7a'],borderWidth:0}]},
+      options:{responsive:false,cutout:'72%',plugins:{legend:{display:false}}}
+    });
+  }
+  if (!mesCatChart) {
+    mesCatChart = new Chart(document.getElementById('cMesCat'), {
+      type:'doughnut', data:{labels:CATS,datasets:[{data:[1,0,0,0,0,0,0,0],backgroundColor:COLS,borderWidth:0}]},
+      options:{responsive:false,cutout:'68%',plugins:{legend:{display:false}}}
+    });
+  }
+  renderFlujoStats(0);
+  renderCatQ(0);
+}
+
+// ── flujo trimestral ──
+function renderFlujoStats(q) {
+  if (!DATA) return;
+  const d = q === 0 ? DATA.anual : (DATA.trimestral[q-1]?.ingresos != null ? DATA.trimestral[q-1] : null);
+  const stats = document.getElementById('flujoStats');
+  if (!d) {
+    stats.innerHTML = '<div class="no-data-msg">Sin datos para este trimestre aún</div>';
+    document.getElementById('fcVal').textContent = '—';
+    document.getElementById('fcLbl').textContent = '';
+    flujoChart.data.datasets[0].data = [1,0];
+    flujoChart.data.datasets[0].backgroundColor = ['#e0e0e0','#e0e0e0'];
+    flujoChart.update(); return;
+  }
+  const ing = d.ingresos, gas = d.gastos || d.gastos, aho = d.ahorro;
+  const gp = Math.round(gas/ing*100), ap = Math.round(aho/ing*100);
+  document.getElementById('fcVal').textContent = fmtk(ing);
+  document.getElementById('fcLbl').textContent = 'ingresos';
+  stats.innerHTML = `
+    <div class="flujo-stat"><div class="fs-dot" style="background:#3a6bc4"></div><div class="fs-label">Ingresos</div><div class="fs-val">${fmt(ing)}</div><div class="fs-pct">100%</div></div>
+    <div class="flujo-stat"><div class="fs-dot" style="background:#e07070"></div><div class="fs-label">Gastos</div><div class="fs-val">${fmt(gas)}</div><div class="fs-pct">${gp}%</div></div>
+    <div class="flujo-stat"><div class="fs-dot" style="background:#5aaa7a"></div><div class="fs-label">Ahorro</div><div class="fs-val">${fmt(aho)}</div><div class="fs-pct">${ap}%</div></div>`;
+  flujoChart.data.datasets[0].data = [gas, aho];
+  flujoChart.data.datasets[0].backgroundColor = ['#e07070','#5aaa7a'];
+  flujoChart.update();
+}
+
+function renderCatQ(q) {
+  if (!DATA) return;
+  const data = DATA.cat_trimestral[q];
+  const wrap = document.getElementById('catWrap'), noData = document.getElementById('catNoData'), legend = document.getElementById('catLegend');
+  if (!data) {
+    wrap.style.display='none'; noData.style.display='block';
+    catChart.data.datasets[0].data=[1]; catChart.data.datasets[0].backgroundColor=['#e0e0e0']; catChart.update(); return;
+  }
+  wrap.style.display='flex'; noData.style.display='none';
+  catChart.data.datasets[0].data=data; catChart.data.datasets[0].backgroundColor=COLS; catChart.update();
+  legend.innerHTML = CATS.map((c,i) => `<div class="cat-legend-item"><span><span class="clc" style="background:${COLS[i]}"></span>${c}</span><span>${data[i]}%</span></div>`).join('');
+}
+
+function setFlujoQ(q, el) {
+  el.closest('.card').querySelectorAll('.qtab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderFlujoStats(q);
+}
+function setCatQ(q, el) {
+  el.closest('.card').querySelectorAll('.qtab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderCatQ(q);
+}
+
+// ── vista mensual ──
+function showView(mes, pillEl, skipPill) {
+  currentView = mes;
+  if (!skipPill) {
+    document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+    if (pillEl) pillEl.classList.add('active');
+  }
+  if (mes === 'anual') {
+    document.getElementById('view-anual').style.display='';
+    document.getElementById('view-mes').style.display='none';
+    return;
+  }
+  document.getElementById('view-anual').style.display='none';
+  document.getElementById('view-mes').style.display='';
+  if (!DATA) return;
+
+  const idx = MESES.indexOf(mes);
+  const d   = DATA.mensual[mes];
+  document.getElementById('month-title').textContent    = MESES_ES[idx] + ' ' + CONFIG.ANIO;
+  document.getElementById('month-subtitle').textContent = TRIMESTRE[idx] + ' · ' + (d?'Datos disponibles':'Sin datos aún');
+
+  const hasData  = document.getElementById('month-has-data');
+  const noData   = document.getElementById('month-no-data');
+  const tableWrap= document.getElementById('month-table-wrap');
+
+  if (!d) {
+    hasData.style.display='none'; tableWrap.style.display='none'; noData.style.display='block';
+    ['mm-ing','mm-gas','mm-aho','mm-bal'].forEach(id=>document.getElementById(id).textContent='€ —');
+    ['mm-gas-tag','mm-aho-tag'].forEach(id=>{document.getElementById(id).className='tag tag-gray';document.getElementById(id).textContent='Sin datos';});
+    document.getElementById('mm-bal-sub').textContent='—';
+    return;
+  }
+
+  hasData.style.display='grid'; tableWrap.style.display='block'; noData.style.display='none';
+  const gp=Math.round(d.gastos/d.ingresos*100), ap=Math.round(d.ahorro/d.ingresos*100);
+  document.getElementById('mm-ing').textContent = fmt(d.ingresos);
+  document.getElementById('mm-gas').textContent = fmt(d.gastos);
+  document.getElementById('mm-aho').textContent = fmt(d.ahorro);
+  document.getElementById('mm-bal').textContent = '+'+fmt(d.ahorro);
+  document.getElementById('mm-bal').style.color = '#2e7d32';
+  document.getElementById('mm-gas-tag').textContent = gp+'% de ingresos';
+  document.getElementById('mm-gas-tag').className = 'tag '+(gp>60?'tag-red':'tag-blue');
+  document.getElementById('mm-aho-tag').textContent = ap+'% de ingresos';
+  document.getElementById('mm-aho-tag').className = 'tag tag-green';
+  document.getElementById('mm-bal-sub').textContent = ap>=30?'✓ Mes positivo':'Mes ajustado';
+  document.getElementById('mfVal').textContent = fmtk(d.ingresos);
+
+  mesFlujoChart.data.datasets[0].data=[d.gastos,d.ahorro]; mesFlujoChart.data.datasets[0].backgroundColor=['#e07070','#5aaa7a']; mesFlujoChart.update();
+  document.getElementById('mesFlujoStats').innerHTML=`
+    <div class="flujo-stat"><div class="fs-dot" style="background:#3a6bc4"></div><div class="fs-label">Ingresos</div><div class="fs-val">${fmt(d.ingresos)}</div><div class="fs-pct">100%</div></div>
+    <div class="flujo-stat"><div class="fs-dot" style="background:#e07070"></div><div class="fs-label">Gastos</div><div class="fs-val">${fmt(d.gastos)}</div><div class="fs-pct">${gp}%</div></div>
+    <div class="flujo-stat"><div class="fs-dot" style="background:#5aaa7a"></div><div class="fs-label">Ahorro</div><div class="fs-val">${fmt(d.ahorro)}</div><div class="fs-pct">${ap}%</div></div>`;
+
+  const totCats=CATS.map((_,i)=>(d.categorias.chufi[i]||0)+(d.categorias.miki[i]||0));
+  const totalGas=totCats.reduce((a,b)=>a+b,0);
+  mesCatChart.data.datasets[0].data=totCats; mesCatChart.data.datasets[0].backgroundColor=COLS; mesCatChart.update();
+  document.getElementById('mesCatLegend').innerHTML=CATS.map((c,i)=>
+    `<div class="cat-legend-item"><span><span class="clc" style="background:${COLS[i]}"></span>${c}</span><span>${Math.round(totCats[i]/totalGas*100)}%</span></div>`
+  ).join('');
+  document.getElementById('month-cat-body').innerHTML=CATS.map((c,i)=>{
+    const vc=d.categorias.chufi[i]||0, vm=d.categorias.miki[i]||0, tot=vc+vm;
+    const pct=totalGas>0?Math.round(tot/totalGas*100):0;
+    return `<tr><td>${CAT_ICONS[i]} ${c}</td><td>${vc>0?fmt(vc):'—'}</td><td>${vm>0?fmt(vm):'—'}</td><td>${tot>0?fmt(tot):'—'}</td><td>${tot>0?pct+'%':'—'}</td></tr>`;
+  }).join('');
+}
+
+
+
+function editMeta() {
+  const goal = prompt('Meta de ahorro ' + CONFIG.ANIO + ' (en euros):', currentMeta);
+  if (!goal || isNaN(goal)) return;
+  currentMeta = parseInt(goal);
+  if (DATA) renderAnual();
+}
+
+// ── init ──
+loadData();
+</script>
+</body>
+</html>

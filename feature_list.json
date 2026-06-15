@@ -1,0 +1,308 @@
+{
+  "project": "family-finance-platform",
+  "description": "Monorepo inicial para una app SaaS de finanzas familiares con frontend React + Vite, backend NestJS y dominio compartido.",
+  "rules": {
+    "one_feature_at_a_time": true,
+    "require_tests_to_close": true,
+    "require_approved_spec_to_implement": true,
+    "valid_status": ["pending", "spec_ready", "in_progress", "done", "blocked"],
+    "sdd_required_when": "feature has \"sdd\": true"
+  },
+  "features": [
+    {
+      "id": "add_transaction_import_execution_and_sheets_to_postgres_bootstrap",
+      "title": "Add transaction import execution and Sheets-to-Postgres bootstrap",
+      "status": "done",
+      "sdd": true,
+      "summary": "Persistir la importación real de movimientos desde CSV/XLSX, permitir bootstrap completo desde Google Sheets hacia Postgres y documentar el despliegue operativo en Coolify.",
+      "evidence": [
+        "La API ya expone `POST /transactions/import/execute` y persiste las filas válidas del CSV/XLSX con registro de batch en `imports`",
+        "La UI de movimientos ya permite ejecutar la importación real tras el preview y muestra el resultado persistido",
+        "La API ya expone `POST /settings/bootstrap/google-sheets-to-postgres` para poblar Postgres desde Google Sheets",
+        "Configuración ya permite lanzar el bootstrap y ver un resumen por workspace importado",
+        "README.md ya documenta el despliegue recomendado en Coolify con PostgreSQL y la secuencia de bootstrap",
+        "`npm run typecheck`, `npm run test`, `python3 scripts/validate_harness.py` y `./init.sh` pasan"
+      ]
+    },
+    {
+      "id": "restructure_monorepo_for_dev_workflow_and_coolify",
+      "title": "Restructure monorepo for developer workflow and Coolify deployment",
+      "status": "done",
+      "sdd": true,
+      "summary": "Reorganizar el monorepo a una estructura más familiar bajo src, añadir scripts de ejecución conjunta y dejar una base de despliegue clara para Coolify sin migrar el código a JavaScript.",
+      "evidence": [
+        "El root package.json ahora expone `dev`, `dev:frontend`, `dev:backend`, `build`, `typecheck` y `smoke`",
+        "La estructura principal quedó reorganizada en `src/frontend`, `src/backend` y `src/shared/domain`",
+        "Existen Dockerfiles separados en `src/frontend/Dockerfile` y `src/backend/Dockerfile`, además de `.dockerignore`",
+        "`./init.sh` pasó con `npm run typecheck`, `npm run build` y `npm run smoke` el 2026-06-15"
+      ]
+    },
+    {
+      "id": "baseline_existing_project",
+      "title": "Baseline existing project",
+      "status": "done",
+      "sdd": false,
+      "summary": "Bootstrap del harness sobre el monorepo existente. Solo puede cerrarse cuando ./init.sh pase en este estado base.",
+      "evidence": [
+        "README.md describe una base funcional v1 ya implementada",
+        "Existen src/frontend, src/backend y src/shared/domain con código fuente real",
+        "./init.sh pasó el 2026-06-15"
+      ]
+    },
+    {
+      "id": "implement_google_sheets_repository",
+      "title": "Implement Google Sheets repository adapter",
+      "status": "done",
+      "sdd": true,
+      "summary": "Completar el proveedor real de Google Sheets detrás de FinanceRepository.",
+      "evidence": [
+        "El token `FinanceRepository` ya selecciona `GoogleSheetsFinanceRepository` cuando `DATA_PROVIDER=google-sheets`",
+        "Existe `npm run verify:google-sheets` con verificación ejecutable de lectura, escritura y fallo de configuración",
+        "`./init.sh` sigue verde con `DATA_PROVIDER=local-json` tras introducir el adaptador de Sheets"
+      ]
+    },
+    {
+      "id": "implement_postgres_repository",
+      "title": "Implement Postgres repository adapter",
+      "status": "done",
+      "sdd": true,
+      "summary": "Completar el adaptador Postgres futuro detrás de FinanceRepository.",
+      "evidence": [
+        "El token `FinanceRepository` ya soporta la rama `DATA_PROVIDER=postgres`",
+        "Existe `PostgresFinanceRepository` con gateway SQL, mapping por tablas y validación de `DATABASE_URL`",
+        "Existe `npm run verify:postgres` con verificación ejecutable de lectura, escritura y fallo de configuración",
+        "`npm run typecheck`, `npm run build`, `npm run verify:postgres`, `npm run verify:google-sheets` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_transaction_filters_and_search",
+      "title": "Add transaction filters and search",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir filtrar y buscar movimientos desde la UI usando los filtros ya soportados por el backend y añadiendo búsqueda por texto.",
+      "evidence": [
+        "La página de movimientos ya permite filtrar por año, mes y tipo",
+        "La tabla ya permite búsqueda por descripción en cliente",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_provider_status_observability",
+      "title": "Add provider status observability",
+      "status": "done",
+      "sdd": true,
+      "summary": "Exponer el proveedor activo y su estado básico en backend y mostrarlo en configuración.",
+      "evidence": [
+        "La API ya expone `/settings/provider-status`",
+        "Configuración ya muestra proveedor activo, readiness y checks básicos",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_workspace_management_ui",
+      "title": "Add workspace management UI",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir crear workspaces e invitar miembros desde la interfaz usando endpoints ya existentes.",
+      "evidence": [
+        "Configuración ya permite crear workspaces e invitar miembros",
+        "El selector lateral se refresca tras crear nuevos workspaces",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_workspace_backup_export",
+      "title": "Add workspace backup export",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir exportar backups del WorkspaceData para facilitar operaciones y migraciones.",
+      "evidence": [
+        "La API ya expone `GET /workspaces/:id/backup`",
+        "Configuración ya permite descargar `workspace-<id>-backup.json` desde la UI",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_budget_month_management",
+      "title": "Add budget month management",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir operar presupuestos por mes desde la UI sin depender de valores hardcodeados.",
+      "evidence": [
+        "La página de presupuestos ya permite cambiar el mes operativo y recargar datos filtrados",
+        "El alta de presupuesto usa el mes activo y muestra el total planificado del periodo",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_accounts_management_ui",
+      "title": "Add accounts management UI",
+      "status": "done",
+      "sdd": true,
+      "summary": "Exponer las cuentas y permitir ajustar sus saldos desde la interfaz.",
+      "evidence": [
+        "Configuración ya muestra las cuentas del workspace con tipo, moneda y liquidez",
+        "Cada cuenta ya permite actualizar el saldo actual usando `PATCH /accounts/:id`",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_monthly_reports_view",
+      "title": "Add monthly reports view",
+      "status": "done",
+      "sdd": true,
+      "summary": "Mostrar el reporte mensual ya disponible en backend y permitir navegarlo desde reportes.",
+      "evidence": [
+        "Reportes ya permite seleccionar año para el resumen anual",
+        "La página ya consume `GET /reports/monthly` y muestra presupuesto vs real por mes",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_transaction_import_preview_ui",
+      "title": "Add transaction import preview UI",
+      "status": "done",
+      "sdd": true,
+      "summary": "Conectar la preview de importación de movimientos desde la interfaz.",
+      "evidence": [
+        "Movimientos ya permite lanzar una preview de importación con fichero y número de filas",
+        "La UI ya muestra filename, rows, status y duplicatesDetected sin crear transacciones",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_dashboard_year_selector",
+      "title": "Add dashboard year selector",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir cambiar el año de análisis del dashboard sin tocar código.",
+      "evidence": [
+        "Dashboard ya permite cambiar el año del resumen analítico desde la UI",
+        "El selector de moneda sigue operativo sobre el año seleccionado",
+        "`npm run typecheck`, `npm run build` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_executable_test_baseline",
+      "title": "Add executable test baseline",
+      "status": "done",
+      "sdd": true,
+      "summary": "Añadir un comando de test real al monorepo y conectarlo al harness con cobertura mínima de flujos backend.",
+      "evidence": [
+        "El root package.json ya expone `npm run test`",
+        "El harness ya ejecuta `npm run test` y deja de reportar `test: Unknown`",
+        "La suite valida sesión, dashboard, transacciones, cuentas y backup contra un dataset temporal",
+        "`npm run test` y `./init.sh` pasan en 2026-06-15"
+      ]
+    },
+    {
+      "id": "add_recurring_rules_management_ui",
+      "title": "Add recurring rules management UI",
+      "status": "done",
+      "sdd": true,
+      "summary": "Exponer reglas recurrentes para preparar automatización de gastos e ingresos.",
+      "evidence": [
+        "La API ya expone `GET /recurring-rules` y `POST /recurring-rules`",
+        "Configuración ya permite listar y crear reglas recurrentes del workspace activo",
+        "La suite ejecutable ya cubre creación de reglas recurrentes sobre dataset temporal",
+        "`npm run typecheck`, `npm run test` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_transaction_editing_ui",
+      "title": "Add transaction editing UI",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir editar movimientos existentes desde la tabla de transacciones.",
+      "evidence": [
+        "La página de movimientos ya permite seleccionar un registro para editarlo",
+        "La UI ya persiste cambios usando `PATCH /transactions/:id` y recarga la lista",
+        "La suite ejecutable ya cubre actualización de transacciones",
+        "`npm run typecheck`, `npm run test` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_goal_contribution_history",
+      "title": "Add goal contribution history",
+      "status": "done",
+      "sdd": true,
+      "summary": "Mostrar el historial de aportes por meta y su trazabilidad temporal.",
+      "evidence": [
+        "La API ya expone `GET /goals/contributions`",
+        "La pantalla de metas ya muestra el historial de aportes agrupado por meta",
+        "El historial se refresca tras las operaciones que alteran aportes",
+        "La suite ejecutable ya cubre lectura y crecimiento del historial de contribuciones",
+        "`npm run typecheck`, `npm run test` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_workspace_backup_import_review",
+      "title": "Add workspace backup import review",
+      "status": "done",
+      "sdd": true,
+      "summary": "Diseñar una importación de backup con validación y confirmación segura antes de persistir.",
+      "evidence": [
+        "La API ya expone review e import con `POST /workspaces/:id/backup-review` y `POST /workspaces/:id/backup-import`",
+        "Configuración ya permite pegar un backup JSON, revisarlo y confirmar la importación",
+        "La importación reemplaza solo datos del workspace objetivo y mantiene intactos los demás",
+        "La suite ejecutable ya cubre review e import sobre dataset temporal",
+        "`npm run typecheck`, `npm run test` y `./init.sh` siguen verdes"
+      ]
+    },
+    {
+      "id": "add_lint_and_format_baseline",
+      "title": "Add lint and format baseline",
+      "status": "done",
+      "sdd": true,
+      "summary": "Añadir chequeos reproducibles de lint y formato al monorepo para reducir regresiones de estilo y consistencia.",
+      "evidence": [
+        "El root package.json ya expone `npm run lint`, `npm run format` y `npm run format:check`",
+        "El harness ya ejecuta `lint` y `format_check` sin reportarlos como `Unknown`",
+        "El baseline ignora artefactos generados y aplica reglas comunes sobre fuentes, scripts y tests",
+        "`npm run lint`, `npm run format:check`, `python3 scripts/validate_harness.py` y `./init.sh` pasan"
+      ]
+    },
+    {
+      "id": "implement_transaction_import_parser",
+      "title": "Implement transaction import parser",
+      "status": "done",
+      "sdd": true,
+      "summary": "Completar la importación real de CSV/XLSX con parseo, validación y deduplicación básica.",
+      "evidence": [
+        "La preview de importación ya parsea CSV/XLSX reales desde `contentBase64` en backend usando `xlsx`",
+        "La UI de movimientos ya permite subir archivo y muestra filas válidas, duplicados y errores de validación",
+        "La deduplicación básica compara fecha, descripción, importe y tipo contra transacciones existentes del workspace",
+        "La suite ejecutable ya cubre preview válida, duplicados y errores con dataset temporal",
+        "`npm run typecheck`, `npm run test` y `./init.sh` pasan"
+      ]
+    },
+    {
+      "id": "add_category_management_ui",
+      "title": "Add category management UI",
+      "status": "done",
+      "sdd": true,
+      "summary": "Permitir crear y revisar categorías desde la app en lugar de depender solo del dataset base.",
+      "evidence": [
+        "La API ya expone `POST /settings/categories` además del listado existente",
+        "La UI de configuración ya permite crear categorías con `name` y `kind`, refrescando el catálogo al guardar",
+        "El backend valida nombre, tipo y duplicados equivalentes por workspace antes de persistir",
+        "La suite ejecutable ya cubre listado, creación válida, rechazo inválido y scoping por workspace",
+        "`npm run typecheck`, `npm run test` y `./init.sh` pasan"
+      ]
+    },
+    {
+      "id": "add_recurring_rule_execution_engine",
+      "title": "Add recurring rule execution engine",
+      "status": "done",
+      "sdd": true,
+      "summary": "Aplicar reglas recurrentes para generar movimientos mensuales de forma explícita e idempotente.",
+      "evidence": [
+        "La API ya expone `POST /recurring-rules/execute` para lanzar la ejecución mensual bajo demanda",
+        "Las reglas recurrentes persisten `appliedMonths` y la ejecución omite automáticamente los meses ya aplicados",
+        "La UI de configuración ya permite elegir mes, ejecutar reglas y ver el resumen de movimientos creados",
+        "La suite ejecutable ya cubre creación de movimientos, idempotencia, payload generado y aislamiento por workspace",
+        "`npm run typecheck`, `npm run test` y `./init.sh` pasan"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+
+src/frontend/dist/
+src/backend/dist/
+src/shared/domain/dist/
+
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+coverage/
+*.log
+
+.codex/cache/

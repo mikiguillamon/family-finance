@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metas de ahorro 2026 &middot; Chufi & Miki</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; }
+.db { padding: 1.5rem 1rem; max-width: 900px; margin: 0 auto; }
+.section-label { font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #888; margin-bottom: 1rem; }
+.top-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; flex-wrap: wrap; gap: 12px; }
+.top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { font-size: 12px; padding: 5px 14px; border-radius: 20px; border: 0.5px solid #ccc; background: transparent; color: #555; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.btn:hover { background: #eee; }
+.btn-dark { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.btn-dark:hover { background: #2d2d4a; }
+.tab-bar { display: flex; border-bottom: 0.5px solid #e0e0e0; margin-bottom: 2rem; }
+.tab { font-size: 13px; padding: 8px 20px; cursor: pointer; border: none; background: transparent; color: #888; border-bottom: 2px solid transparent; margin-bottom: -0.5px; }
+.tab.active { color: #1a1a1a; border-bottom-color: #1a1a2e; font-weight: 500; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 2rem; }
+.metric-card { background: #ebebeb; border-radius: 8px; padding: 1rem 1.25rem; }
+.metric-card .label { font-size: 11px; color: #888; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+.metric-card .value { font-size: 22px; font-weight: 500; }
+.goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 2rem; }
+.goal-card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 0 12px 12px 0; padding: 1.25rem; border-left: 3px solid #ccc; }
+.goal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .75rem; }
+.goal-name { font-size: 14px; font-weight: 500; }
+.goal-sub { font-size: 12px; color: #888; margin-top: 2px; }
+.liq-badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+.goal-amounts { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.goal-current { font-size: 22px; font-weight: 500; }
+.goal-target { font-size: 13px; color: #888; }
+.progress-wrap { height: 8px; background: #eee; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+.progress-bar { height: 100%; border-radius: 8px; transition: width .5s ease; }
+.goal-footer { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-bottom: 4px; }
+.goal-eta { font-size: 12px; color: #888; margin-top: 5px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { font-size: 11px; font-weight: 500; color: #888; text-align: right; padding: 6px 10px; border-bottom: 0.5px solid #e0e0e0; white-space: nowrap; }
+thead th:first-child { text-align: left; }
+tbody tr:hover { background: #f9f9f9; }
+tbody td { padding: 8px 10px; text-align: right; border-bottom: 0.5px solid #e0e0e0; font-size: 12px; }
+tbody td:first-child { text-align: left; font-weight: 500; font-size: 13px; }
+.pos { color: #2e7d32; } .neg { color: #b71c1c; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 1rem; }
+.modal { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+.modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: #888; margin-bottom: 1.25rem; }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-size: 11px; color: #888; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.field input, .field select { width: 100%; padding: 8px 12px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; color: #1a1a1a; font-size: 14px; font-family: inherit; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.5rem; }
+.btn-cancel { font-size: 13px; padding: 8px 16px; border-radius: 20px; border: 0.5px solid #ccc; background: transparent; color: #888; cursor: pointer; }
+.btn-save { font-size: 13px; padding: 8px 16px; border-radius: 20px; border: none; background: #1a1a2e; color: #fff; cursor: pointer; font-family: inherit; }
+.dist-monto-bar { background: #ebebeb; border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 12px; }
+.dist-monto-bar label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+.dist-monto-bar input { flex: 1; padding: 8px 12px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; color: #1a1a1a; font-size: 16px; font-weight: 500; text-align: right; font-family: inherit; }
+.dist-monto-bar select { padding: 6px 10px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; color: #1a1a1a; font-size: 14px; font-family: inherit; }
+.dist-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid #e0e0e0; }
+.dist-row:last-of-type { border-bottom: none; }
+.dist-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.dist-name { font-size: 13px; font-weight: 500; flex: 1; min-width: 0; line-height: 1.3; }
+.dist-name small { font-size: 11px; color: #888; font-weight: 400; display: block; }
+.dist-slider { flex: 2; min-width: 0; }
+.dist-slider input[type=range] { width: 100%; }
+.dist-pct { font-size: 13px; font-weight: 500; min-width: 36px; text-align: right; }
+.dist-amt { font-size: 12px; color: #888; min-width: 80px; text-align: right; }
+.total-bar { margin: 12px 0 8px; padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.total-ok { background: #e8f5e9; color: #1b5e20; }
+.total-warn { background: #fdecea; color: #b71c1c; }
+.toggle-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #ebebeb; border-radius: 8px; margin-top: 12px; cursor: pointer; }
+.toggle-row input { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+.toggle-row span { font-size: 13px; line-height: 1.4; }
+@keyframes flash { 0%{opacity:1} 50%{opacity:.35} 100%{opacity:1} }
+.flashing { animation: flash .5s ease 3; }
+</style>
+</head>
+<body>
+<div class="db">
+
+<div class="top-bar">
+  <div>
+    <div style="font-size:22px;font-weight:500;letter-spacing:-0.5px;">Metas de ahorro 2026</div>
+    <div style="font-size:13px;color:#888;margin-top:4px;">Seguimiento por objetivo &middot; Chufi & Miki</div>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-dark" onclick="openDist()">Distribuir ahorro del mes</button>
+    <button class="btn" onclick="openNueva()">+ Nueva meta</button>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab active" onclick="setTab('visual',this)">Vista visual</button>
+  <button class="tab" onclick="setTab('tabla',this)">Tabla detallada</button>
+</div>
+
+<div id="view-visual">
+  <div class="section-label">Resumen general</div>
+  <div class="metrics" id="metrics"></div>
+  <div class="section-label">Progreso por meta</div>
+  <div class="goals-grid" id="goals-grid"></div>
+</div>
+
+<div id="view-tabla" style="display:none;">
+  <div style="background:#fff;border:0.5px solid #e0e0e0;border-radius:12px;overflow:hidden;">
+    <table id="tabla"></table>
+  </div>
+</div>
+
+</div><!-- /db -->
+
+<!-- MODAL NUEVA META -->
+<div class="modal-overlay" id="m-nueva" style="display:none;" onclick="if(event.target===this)cerrar('m-nueva')">
+  <div class="modal">
+    <h3>Nueva meta de ahorro</h3>
+    <div style="height:8px;"></div>
+    <div class="field"><label>Nombre</label><input type="text" id="f-nombre" placeholder="ej. Fondo de emergencia"></div>
+    <div class="field-row">
+      <div class="field"><label>Monto objetivo</label><input type="number" id="f-objetivo" placeholder="10000"></div>
+      <div class="field"><label>Moneda</label>
+        <select id="f-moneda">
+          <option value="EUR">EUR &mdash; Euro</option>
+          <option value="USD">USD &mdash; D&oacute;lar</option>
+          <option value="ARS">ARS &mdash; Peso</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Monto actual</label><input type="number" id="f-actual" placeholder="0"></div>
+      <div class="field"><label>Aporte mensual</label><input type="number" id="f-mensual" placeholder="500"></div>
+    </div>
+    <div class="field"><label>Descripci&oacute;n</label><input type="text" id="f-desc" placeholder="Para qu&eacute; es este fondo"></div>
+    <div class="field"><label>Liquidez</label>
+      <select id="f-liq">
+        <option value="inmediata">Inmediata &mdash; cuenta bancaria</option>
+        <option value="no_inmediata">No inmediata &mdash; efectivo, exterior</option>
+        <option value="limitada">Limitada &mdash; otra moneda o pa&iacute;s</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrar('m-nueva')">Cancelar</button>
+      <button class="btn-save" onclick="guardarMeta()">Guardar meta</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DISTRIBUIDOR -->
+<div class="modal-overlay" id="m-dist" style="display:none;" onclick="if(event.target===this)cerrar('m-dist')">
+  <div class="modal">
+    <h3>Distribuir ahorro del mes</h3>
+    <div class="modal-sub" id="dist-sub">Asign&aacute; el ahorro de este mes entre tus metas</div>
+    <div class="dist-monto-bar">
+      <label>Ahorro del mes</label>
+      <select id="dist-mon" onchange="renderDistRows()">
+        <option value="EUR">EUR</option>
+        <option value="USD">USD</option>
+        <option value="ARS">ARS</option>
+      </select>
+      <input type="number" id="dist-monto" value="1400" oninput="actualizarMontos()">
+    </div>
+    <div id="dist-rows"></div>
+    <div id="dist-total" class="total-bar total-ok">
+      <span id="dist-total-lbl">100% distribuido &#10003;</span>
+      <span id="dist-total-resto"></span>
+    </div>
+    <label class="toggle-row">
+      <input type="checkbox" id="dist-default">
+      <span><strong>Guardar como distribuci&oacute;n por default</strong> para los pr&oacute;ximos meses</span>
+    </label>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrar('m-dist')">Cancelar</button>
+      <button class="btn-save" onclick="confirmarDist()">Confirmar distribuci&oacute;n</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYM = { EUR: '\u20ac\u00a0', USD: '$\u00a0', ARS: '$\u00a0' };
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESES_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const COLS = ['#3a6bc4','#5aaa7a','#f4a94e','#b06fc4','#e07070','#4ec4c4','#e8a838'];
+const LIQ = {
+  inmediata:    { bg:'#e8f5e9', color:'#1b5e20', label:'Inmediato' },
+  no_inmediata: { bg:'#fff3e0', color:'#bf360c', label:'No inmediato' },
+  limitada:     { bg:'#f3e5f5', color:'#4a148c', label:'Limitado' }
+};
+
+let metas = [
+  { id:1, nombre:'Fondo de emergencia', objetivo:3000000,  actual:2470000, mensual:10000, moneda:'ARS', desc:'3 meses de gastos',  liquidez:'limitada',     historial:[300000,340000,350000,3350000,3360000,2470000,null,null,null,null,null,null] },
+  { id:2, nombre:'Vacaciones',          objetivo:900000,   actual:367200,  mensual:7000,  moneda:'ARS', desc:'Viaje anual',         liquidez:'limitada',     historial:[300000,349000,349200,354200,360200,367200,null,null,null,null,null,null] },
+  { id:3, nombre:'Auto inicial',        objetivo:30000000, actual:368700,  mensual:7000,  moneda:'ARS', desc:'Entrada para auto',   liquidez:'limitada',     historial:[300000,349500,350700,355700,361700,368700,null,null,null,null,null,null] },
+  { id:4, nombre:'Casa inicial',        objetivo:50000000, actual:3062200, mensual:6000,  moneda:'ARS', desc:'Entrada para casa',   liquidez:'limitada',     historial:[3000000,3050000,3051200,3056200,3062200,3069200,null,null,null,null,null,null] },
+  { id:5, nombre:'Jubilaci\u00f3n',     objetivo:100000,   actual:5000,    mensual:500,   moneda:'USD', desc:'Fondo dolarizado',    liquidez:'no_inmediata', historial:[2500,3000,3500,4000,4500,5000,null,null,null,null,null,null] },
+];
+let nextId = 6;
+let pcts = {};
+
+function recalcPcts() {
+  ['EUR','USD','ARS'].forEach(mon => {
+    const g = metas.filter(m => m.moneda === mon);
+    if (!g.length) return;
+    const sinAsignar = g.every(m => !pcts[m.id]);
+    if (sinAsignar) {
+      const p = Math.floor(100 / g.length);
+      g.forEach((m,i) => pcts[m.id] = i === g.length-1 ? 100 - p*(g.length-1) : p);
+    }
+  });
+}
+
+function fmt(n, mon) {
+  return SYM[mon] + Math.round(n).toLocaleString('es-ES');
+}
+function pct(a, o) { return Math.min(100, Math.max(0, Math.round(a/o*100))); }
+function eta(m) {
+  const f = m.objetivo - m.actual;
+  if (f <= 0) return 'Meta alcanzada';
+  if (!m.mensual) return 'Sin aporte definido';
+  const ms = Math.ceil(f / m.mensual);
+  if (ms <= 12) return 'En ~' + ms + ' mes' + (ms > 1 ? 'es' : '');
+  const an = Math.ceil(ms / 12);
+  return 'En ~' + an + ' a\u00f1o' + (an > 1 ? 's' : '');
+}
+
+function renderMetrics() {
+  const alc = metas.filter(m => m.actual >= m.objetivo).length;
+  const avg = metas.length ? Math.round(metas.reduce((s,m) => s + pct(m.actual,m.objetivo), 0) / metas.length) : 0;
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric-card"><div class="label">Total de metas</div><div class="value">${metas.length}</div></div>
+    <div class="metric-card"><div class="label">Metas alcanzadas</div><div class="value">${alc} / ${metas.length}</div></div>
+    <div class="metric-card"><div class="label">Progreso promedio</div><div class="value">${avg}%</div></div>
+    <div class="metric-card"><div class="label">Metas activas</div><div class="value">${metas.length - alc}</div></div>`;
+}
+
+function renderGoals() {
+  document.getElementById('goals-grid').innerHTML = metas.map((m,i) => {
+    const p = pct(m.actual, m.objetivo);
+    const col = COLS[i % COLS.length];
+    const liq = LIQ[m.liquidez] || LIQ.inmediata;
+    const falta = m.objetivo - m.actual;
+    return `<div class="goal-card" id="gc-${m.id}" style="border-left-color:${col};">
+      <div class="goal-header">
+        <div>
+          <div class="goal-name">${m.nombre}</div>
+          <div class="goal-sub">${m.moneda} &middot; ${m.desc}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <span class="liq-badge" style="background:${liq.bg};color:${liq.color};">${liq.label}</span>
+          ${falta <= 0 ? '<span style="font-size:11px;color:#2e7d32;font-weight:500;">&#10003; Alcanzada</span>' : ''}
+        </div>
+      </div>
+      <div class="goal-amounts">
+        <span class="goal-current" style="color:${col};">${fmt(m.actual, m.moneda)}</span>
+        <span class="goal-target">de ${fmt(m.objetivo, m.moneda)}</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${p}%;background:${col};"></div></div>
+      <div class="goal-footer">
+        <span style="font-weight:500;color:${falta>0?'#b71c1c':'#2e7d32'};">${falta>0 ? 'Falta '+fmt(falta,m.moneda) : 'Meta alcanzada'}</span>
+        <span>${p}% completado</span>
+      </div>
+      ${m.mensual > 0 ? `<div class="goal-eta">+${fmt(m.mensual,m.moneda)}/mes &middot; ${eta(m)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderTabla() {
+  const head = `<thead><tr><th>Meta</th>${MESES.map(m=>`<th>${m}</th>`).join('')}<th>Objetivo</th><th>Faltante</th></tr></thead>`;
+  const body = '<tbody>' + metas.map((m,i) => {
+    const col = COLS[i % COLS.length];
+    const falta = m.objetivo - m.actual;
+    const celdas = MESES.map((_,mi) => {
+      const v = m.historial[mi];
+      if (v == null) return '<td style="color:#ccc;">&mdash;</td>';
+      const p2 = pct(v, m.objetivo);
+      return `<td>${fmt(v,m.moneda)}<div style="height:2px;background:${col};width:${Math.min(p2,100)}%;margin-top:2px;border-radius:2px;max-width:56px;"></div></td>`;
+    }).join('');
+    return `<tr>
+      <td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:6px;vertical-align:1px;"></span>${m.nombre}
+        <div style="font-size:11px;color:#888;font-weight:400;">${m.moneda}</div>
+      </td>
+      ${celdas}
+      <td style="font-weight:500;">${fmt(m.objetivo,m.moneda)}</td>
+      <td class="${falta>0?'neg':'pos'}" style="font-weight:500;">${falta>0 ? '&minus;'+fmt(falta,m.moneda) : '&#10003; Ok'}</td>
+    </tr>`;
+  }).join('') + '</tbody>';
+  document.getElementById('tabla').innerHTML = head + body;
+}
+
+function renderAll() { recalcPcts(); renderMetrics(); renderGoals(); renderTabla(); }
+
+// ── DISTRIBUIDOR ──
+function openDist() {
+  recalcPcts();
+  const mes = MESES_ES[new Date().getMonth()];
+  document.getElementById('dist-sub').innerHTML = 'Distribu&iacute; el ahorro de ' + mes + ' entre tus metas';
+  document.getElementById('dist-default').checked = false;
+  renderDistRows();
+  document.getElementById('m-dist').style.display = 'flex';
+}
+
+function renderDistRows() {
+  const mon = document.getElementById('dist-mon').value;
+  const grupo = metas.filter(m => m.moneda === mon);
+  if (!grupo.length) {
+    document.getElementById('dist-rows').innerHTML = `<div style="text-align:center;padding:1.5rem;color:#888;font-size:13px;">No ten\u00e9s metas en ${mon}. Eleg\u00ed otra moneda o cre\u00e1 una meta nueva.</div>`;
+    document.getElementById('dist-total').style.display = 'none';
+    return;
+  }
+  document.getElementById('dist-total').style.display = 'flex';
+  grupo.forEach(m => { if (!pcts[m.id]) pcts[m.id] = Math.floor(100/grupo.length); });
+  document.getElementById('dist-rows').innerHTML = grupo.map(m => {
+    const col = COLS[metas.indexOf(m) % COLS.length];
+    const p = pcts[m.id] || 0;
+    return `<div class="dist-row">
+      <span class="dist-dot" style="background:${col};"></span>
+      <div class="dist-name">${m.nombre}<small>${m.moneda}</small></div>
+      <div class="dist-slider"><input type="range" min="0" max="100" step="1" value="${p}" id="sl-${m.id}" oninput="onSlider(${m.id},+this.value)"></div>
+      <span class="dist-pct" id="pp-${m.id}">${p}%</span>
+      <span class="dist-amt" id="pa-${m.id}"></span>
+    </div>`;
+  }).join('');
+  actualizarMontos();
+}
+
+function onSlider(id, val) {
+  pcts[id] = val;
+  document.getElementById('pp-'+id).textContent = val + '%';
+  actualizarMontos();
+}
+
+function actualizarMontos() {
+  const mon = document.getElementById('dist-mon').value;
+  const total = parseFloat(document.getElementById('dist-monto').value) || 0;
+  const grupo = metas.filter(m => m.moneda === mon);
+  let suma = 0;
+  grupo.forEach(m => {
+    const p = pcts[m.id] || 0;
+    suma += p;
+    const el = document.getElementById('pa-'+m.id);
+    if (el) el.textContent = fmt(Math.round(total * p / 100), mon);
+  });
+  const bar = document.getElementById('dist-total');
+  const lbl = document.getElementById('dist-total-lbl');
+  const resto = document.getElementById('dist-total-resto');
+  if (suma === 100) {
+    bar.className = 'total-bar total-ok';
+    lbl.textContent = '100% distribuido \u2713';
+    resto.textContent = '';
+  } else if (suma < 100) {
+    bar.className = 'total-bar total-warn';
+    lbl.textContent = suma + '% asignado';
+    resto.textContent = fmt(Math.round(total*(100-suma)/100), mon) + ' sin asignar';
+  } else {
+    bar.className = 'total-bar total-warn';
+    lbl.textContent = suma + '% \u2014 excede 100%';
+    resto.textContent = 'Ajust\u00e1 los porcentajes';
+  }
+}
+
+function confirmarDist() {
+  const mon = document.getElementById('dist-mon').value;
+  const total = parseFloat(document.getElementById('dist-monto').value) || 0;
+  const grupo = metas.filter(m => m.moneda === mon);
+  const suma = grupo.reduce((s,m) => s+(pcts[m.id]||0), 0);
+  if (suma > 100) { alert('Los porcentajes suman m\u00e1s del 100%. Ajust\u00e1los antes de confirmar.'); return; }
+  const guardar = document.getElementById('dist-default').checked;
+  const mesIdx = new Date().getMonth();
+  grupo.forEach(m => {
+    const aporte = Math.round(total * (pcts[m.id]||0) / 100);
+    m.actual += aporte;
+    if (m.historial[mesIdx] == null) m.historial[mesIdx] = aporte;
+    else m.historial[mesIdx] += aporte;
+    if (guardar) m.mensual = aporte;
+  });
+  cerrar('m-dist');
+  renderAll();
+  grupo.forEach(m => {
+    const el = document.getElementById('gc-'+m.id);
+    if (el) { el.classList.add('flashing'); setTimeout(() => el.classList.remove('flashing'), 1600); }
+  });
+}
+
+// ── NUEVA META ──
+function openNueva() { document.getElementById('m-nueva').style.display = 'flex'; }
+function cerrar(id) { document.getElementById(id).style.display = 'none'; }
+function guardarMeta() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  const objetivo = parseFloat(document.getElementById('f-objetivo').value) || 0;
+  if (!nombre || !objetivo) { alert('Complet\u00e1 al menos el nombre y el objetivo.'); return; }
+  const actual   = parseFloat(document.getElementById('f-actual').value) || 0;
+  const mensual  = parseFloat(document.getElementById('f-mensual').value) || 0;
+  const moneda   = document.getElementById('f-moneda').value;
+  const desc     = document.getElementById('f-desc').value.trim() || nombre;
+  const liquidez = document.getElementById('f-liq').value;
+  const h = Array(12).fill(null);
+  h[new Date().getMonth()] = actual;
+  metas.push({ id: nextId++, nombre, objetivo, actual, mensual, moneda, desc, liquidez, historial: h });
+  pcts = {};
+  cerrar('m-nueva');
+  renderAll();
+}
+
+function setTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('view-visual').style.display = tab === 'visual' ? '' : 'none';
+  document.getElementById('view-tabla').style.display  = tab === 'tabla'  ? '' : 'none';
+}
+
+renderAll();
+</script>
+</body>
+</html>

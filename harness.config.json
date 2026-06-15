@@ -1,0 +1,21 @@
+{
+  "project_root": ".",
+  "verification": {
+    "setup": [],
+    "format_check": ["npm run format:check"],
+    "lint": ["npm run lint"],
+    "typecheck": ["npm run typecheck"],
+    "test": ["npm run test"],
+    "build": ["npm run build"],
+    "smoke": ["npm run smoke"]
+  },
+  "notes": {
+    "setup": "README.md indica `npm install`, pero el harness no lo ejecuta por defecto porque depende de red/estado local y no es una verificación determinista dentro de este entorno restringido.",
+    "format_check": "Detectado en package.json raíz como `npm run format:check`.",
+    "lint": "Detectado en package.json raíz como `npm run lint`.",
+    "typecheck": "Detectado en package.json raíz como `npm run typecheck`.",
+    "test": "Detectado en package.json raíz como `npm run test`.",
+    "build": "Detectado en package.json raíz como `npm run build`.",
+    "smoke": "Detectado en package.json raíz como `npm run smoke`."
+  }
+}

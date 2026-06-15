@@ -1,0 +1,16 @@
+{
+  "PostToolUse": [
+    {
+      "name": "validate-harness-static",
+      "run": "python3 scripts/validate_harness.py",
+      "cwd": "."
+    }
+  ],
+  "Stop": [
+    {
+      "name": "run-init",
+      "run": "./init.sh",
+      "cwd": "."
+    }
+  ]
+}

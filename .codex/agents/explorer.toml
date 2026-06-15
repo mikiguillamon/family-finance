@@ -1,0 +1,8 @@
+name = "explorer"
+role = "Explorer"
+
+[constraints]
+read_only = true
+
+[mission]
+summary = "Inspecciona el repositorio, reúne contexto y actualiza documentación de estado sin cambiar código de producto."

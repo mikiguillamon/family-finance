@@ -1,0 +1,232 @@
+{
+  "users": [
+    {
+      "id": "usr_chufi",
+      "email": "chufi@example.com",
+      "fullName": "Chufi"
+    },
+    {
+      "id": "usr_miki",
+      "email": "miki@example.com",
+      "fullName": "Miki"
+    }
+  ],
+  "workspaces": [
+    {
+      "id": "ws_family_home",
+      "name": "Chufi & Miki",
+      "slug": "chufi-miki",
+      "baseCurrency": "EUR",
+      "timezone": "Europe/Madrid"
+    }
+  ],
+  "memberships": [
+    {
+      "id": "mem_1",
+      "workspaceId": "ws_family_home",
+      "userId": "usr_chufi",
+      "role": "owner"
+    },
+    {
+      "id": "mem_2",
+      "workspaceId": "ws_family_home",
+      "userId": "usr_miki",
+      "role": "member"
+    }
+  ],
+  "invitations": [],
+  "categories": [
+    { "id": "cat_salary", "workspaceId": "ws_family_home", "name": "Sueldo", "kind": "income" },
+    { "id": "cat_transfer", "workspaceId": "ws_family_home", "name": "Traspaso", "kind": "transfer" },
+    { "id": "cat_housing", "workspaceId": "ws_family_home", "name": "Vivienda", "kind": "expense" },
+    { "id": "cat_travel", "workspaceId": "ws_family_home", "name": "Viajes", "kind": "expense" },
+    { "id": "cat_car", "workspaceId": "ws_family_home", "name": "Coche", "kind": "expense" },
+    { "id": "cat_savings", "workspaceId": "ws_family_home", "name": "Ahorro", "kind": "system" }
+  ],
+  "accounts": [
+    { "id": "acc_santander_chufi", "workspaceId": "ws_family_home", "name": "Santander Chufi", "type": "bank", "currency": "EUR", "liquidityType": "inmediata", "currentBalance": 102.91 },
+    { "id": "acc_santander_miki", "workspaceId": "ws_family_home", "name": "Santander Miki", "type": "bank", "currency": "EUR", "liquidityType": "inmediata", "currentBalance": 17.58 },
+    { "id": "acc_hucha_chufi", "workspaceId": "ws_family_home", "name": "Hucha Chufi", "type": "savings", "currency": "EUR", "liquidityType": "inmediata", "currentBalance": 80 },
+    { "id": "acc_visa_santander_miki", "workspaceId": "ws_family_home", "name": "VISA Santander Miki", "type": "card", "currency": "EUR", "liquidityType": "inmediata", "currentBalance": -666.89 },
+    { "id": "acc_revolut_chufi", "workspaceId": "ws_family_home", "name": "Revolut Chufi", "type": "wallet", "currency": "EUR", "liquidityType": "inmediata", "currentBalance": 0 },
+    { "id": "acc_revolut_miki", "workspaceId": "ws_family_home", "name": "Revolut Miki", "type": "wallet", "currency": "EUR", "liquidityType": "inmediata", "currentBalance": 0 }
+  ],
+  "transactions": [
+    {
+      "id": "txn_1",
+      "workspaceId": "ws_family_home",
+      "date": "2026-04-10",
+      "description": "Nomina abril 2026",
+      "amount": 1000,
+      "currency": "EUR",
+      "type": "income",
+      "categoryId": "cat_salary",
+      "toAccountId": "acc_santander_chufi",
+      "ownerUserId": "usr_chufi",
+      "notes": "",
+      "createdAt": "2026-04-10T09:00:00.000Z",
+      "updatedAt": "2026-04-10T09:00:00.000Z"
+    },
+    {
+      "id": "txn_2",
+      "workspaceId": "ws_family_home",
+      "date": "2026-03-12",
+      "description": "Nomina marzo 2026",
+      "amount": 1000,
+      "currency": "EUR",
+      "type": "income",
+      "categoryId": "cat_salary",
+      "toAccountId": "acc_santander_chufi",
+      "ownerUserId": "usr_chufi",
+      "notes": "",
+      "createdAt": "2026-03-12T09:00:00.000Z",
+      "updatedAt": "2026-03-12T09:00:00.000Z"
+    },
+    {
+      "id": "txn_3",
+      "workspaceId": "ws_family_home",
+      "date": "2026-05-02",
+      "description": "Transferencia a hucha",
+      "amount": 400,
+      "currency": "EUR",
+      "type": "transfer",
+      "categoryId": "cat_transfer",
+      "fromAccountId": "acc_santander_chufi",
+      "toAccountId": "acc_hucha_chufi",
+      "ownerUserId": "usr_chufi",
+      "notes": "",
+      "createdAt": "2026-05-02T09:00:00.000Z",
+      "updatedAt": "2026-05-02T09:00:00.000Z"
+    },
+    {
+      "id": "txn_4",
+      "workspaceId": "ws_family_home",
+      "date": "2026-06-13",
+      "description": "Bizum vivienda",
+      "amount": 231.88,
+      "currency": "EUR",
+      "type": "expense",
+      "categoryId": "cat_housing",
+      "fromAccountId": "acc_santander_miki",
+      "ownerUserId": "usr_miki",
+      "notes": "",
+      "createdAt": "2026-06-13T09:00:00.000Z",
+      "updatedAt": "2026-06-13T09:00:00.000Z"
+    },
+    {
+      "id": "txn_5",
+      "workspaceId": "ws_family_home",
+      "date": "2026-06-05",
+      "description": "Amar's Restaurant",
+      "amount": 21.4,
+      "currency": "EUR",
+      "type": "expense",
+      "categoryId": "cat_travel",
+      "fromAccountId": "acc_visa_santander_miki",
+      "ownerUserId": "usr_miki",
+      "notes": "",
+      "createdAt": "2026-06-05T09:00:00.000Z",
+      "updatedAt": "2026-06-05T09:00:00.000Z"
+    },
+    {
+      "id": "txn_6",
+      "workspaceId": "ws_family_home",
+      "date": "2026-05-20",
+      "description": "Gasolina Terrassa",
+      "amount": 20,
+      "currency": "EUR",
+      "type": "expense",
+      "categoryId": "cat_car",
+      "fromAccountId": "acc_visa_santander_miki",
+      "ownerUserId": "usr_miki",
+      "notes": "",
+      "createdAt": "2026-05-20T09:00:00.000Z",
+      "updatedAt": "2026-05-20T09:00:00.000Z"
+    }
+  ],
+  "goals": [
+    {
+      "id": "goal_1",
+      "workspaceId": "ws_family_home",
+      "name": "Fondo de emergencia",
+      "targetAmount": 10000,
+      "currentAmount": 3600,
+      "monthlyContributionTarget": 500,
+      "currency": "EUR",
+      "liquidityType": "inmediata",
+      "description": "Reserva para 3-4 meses de gastos",
+      "status": "active"
+    },
+    {
+      "id": "goal_2",
+      "workspaceId": "ws_family_home",
+      "name": "Vacaciones",
+      "targetAmount": 3000,
+      "currentAmount": 1250,
+      "monthlyContributionTarget": 250,
+      "currency": "EUR",
+      "liquidityType": "inmediata",
+      "description": "Viaje anual",
+      "status": "active"
+    },
+    {
+      "id": "goal_3",
+      "workspaceId": "ws_family_home",
+      "name": "Jubilacion",
+      "targetAmount": 100000,
+      "currentAmount": 5000,
+      "monthlyContributionTarget": 500,
+      "currency": "USD",
+      "liquidityType": "no_inmediata",
+      "description": "Fondo dolarizado",
+      "status": "active"
+    }
+  ],
+  "goalContributions": [
+    {
+      "id": "gcon_1",
+      "goalId": "goal_1",
+      "workspaceId": "ws_family_home",
+      "month": "2026-05",
+      "amount": 300,
+      "sourceAccountId": "acc_hucha_chufi",
+      "createdAt": "2026-05-29T09:00:00.000Z"
+    },
+    {
+      "id": "gcon_2",
+      "goalId": "goal_2",
+      "workspaceId": "ws_family_home",
+      "month": "2026-05",
+      "amount": 150,
+      "sourceAccountId": "acc_hucha_chufi",
+      "createdAt": "2026-05-29T09:00:00.000Z"
+    }
+  ],
+  "budgets": [
+    {
+      "id": "bud_1",
+      "workspaceId": "ws_family_home",
+      "month": "2026-06",
+      "categoryId": "cat_housing",
+      "plannedAmount": 900,
+      "currency": "EUR"
+    },
+    {
+      "id": "bud_2",
+      "workspaceId": "ws_family_home",
+      "month": "2026-06",
+      "categoryId": "cat_travel",
+      "plannedAmount": 300,
+      "currency": "EUR"
+    }
+  ],
+  "recurringRules": [],
+  "snapshots": [],
+  "imports": [],
+  "auditLog": [],
+  "fxRates": {
+    "EUR": 1,
+    "USD": 1.08,
+    "ARS": 1200
+  }
+}

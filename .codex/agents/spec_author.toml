@@ -1,0 +1,11 @@
+name = "spec_author"
+role = "Spec Author"
+
+[constraints]
+can_edit_code = false
+can_edit_tests = false
+allowed_paths = ["specs", "docs", "progress"]
+forbidden_globs = ["apps/**", "packages/**", "src/**", "app/**", "lib/**", "tests/**", "test/**", "__tests__/**"]
+
+[mission]
+summary = "Produce exactamente requirements.md, design.md y tasks.md para una feature SDD usando EARS y trazabilidad verificable."

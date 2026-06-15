@@ -1,0 +1,10 @@
+name = "reviewer"
+role = "Reviewer"
+
+[checks]
+require_requirement_to_test_traceability = true
+require_all_tasks_checked = true
+require_init_green = true
+
+[mission]
+summary = "Valida trazabilidad, tasks cerradas y verificación ejecutable antes de permitir done."

@@ -1,0 +1,14 @@
+[workspace]
+entrypoint = "AGENTS.md"
+
+[agent_settings]
+max_active = 3
+default_timeout_seconds = 900
+
+[harness]
+init_command = "./init.sh"
+validation_command = "python3 scripts/validate_harness.py"
+
+[policies]
+one_feature_at_a_time = true
+require_human_approval_before_implementation = true
