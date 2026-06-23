@@ -1,0 +1,5 @@
+- [x] Registrar la nueva cola SDD del programa UX/UI 2.0 y dejar `redesign_shell_and_navigation_for_financial_decisions` como única feature activa (R1, R2, R6)
+- [x] Rediseñar el shell principal, sidebar y topbar con la nueva arquitectura de información y visual hierarchy base (R1, R3, R4, R5)
+- [x] Reasignar rutas y framing de páginas a `Inicio`, `Tesorería`, `Movimientos`, `Planificación`, `Patrimonio` y `Ajustes`, preservando acceso a capacidades existentes (R1, R2, R3)
+- [x] Ajustar componentes base y estilos reutilizables para que el sistema visual nuevo soporte desktop y mobile sin regresiones (R4, R5)
+- [x] Verificar con `npm run typecheck`, `npm run test` y `./init.sh` (R6)

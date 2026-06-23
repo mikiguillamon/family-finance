@@ -45,6 +45,93 @@ export interface Account {
   currency: Currency;
   liquidityType: LiquidityType;
   currentBalance: number;
+  openingBalance: number;
+  openingBalanceDate: string;
+}
+
+export interface AccountAdjustment {
+  id: string;
+  workspaceId: string;
+  accountId: string;
+  date: string;
+  amount: number;
+  reason: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface AccountBalanceSnapshot {
+  workspaceId: string;
+  accountId: string;
+  openingBalance: number;
+  openingBalanceDate: string;
+  trackedTransactionDelta: number;
+  adjustmentDelta: number;
+  calculatedBalance: number;
+  adjustments: AccountAdjustment[];
+}
+
+export interface TreasuryAccountSummary {
+  account: Account;
+  calculatedBalance: number;
+  monthInflow: number;
+  monthOutflow: number;
+  monthDelta: number;
+  adjustmentDelta: number;
+  trackedTransactionDelta: number;
+}
+
+export interface TreasuryAlert {
+  severity: "info" | "warning";
+  accountId?: string;
+  message: string;
+}
+
+export interface TreasurySummary {
+  workspace: Workspace;
+  month: string;
+  totals: {
+    openingBalance: number;
+    currentBalance: number;
+    monthInflow: number;
+    monthOutflow: number;
+    monthDelta: number;
+  };
+  balancesByCurrency: Array<{
+    currency: Currency;
+    amount: number;
+    accountCount: number;
+  }>;
+  accounts: TreasuryAccountSummary[];
+  alerts: TreasuryAlert[];
+}
+
+export interface AccountLedgerEntry {
+  id: string;
+  date: string;
+  kind: "opening_balance" | "transaction" | "adjustment";
+  label: string;
+  amount: number;
+  runningBalance: number;
+  direction: "inflow" | "outflow" | "neutral";
+  transactionType?: TransactionType;
+  counterpartyAccountName?: string;
+  notes?: string;
+}
+
+export interface AccountLedgerView {
+  workspaceId: string;
+  month: string;
+  account: Account;
+  openingBalance: number;
+  openingBalanceDate: string;
+  trackedTransactionDelta: number;
+  adjustmentDelta: number;
+  currentCalculatedBalance: number;
+  monthInflow: number;
+  monthOutflow: number;
+  monthDelta: number;
+  entries: AccountLedgerEntry[];
 }
 
 export interface Transaction {
@@ -201,6 +288,59 @@ export interface DashboardSummary {
   goals: Goal[];
 }
 
+export interface ExecutiveHomeAlert {
+  severity: "info" | "warning";
+  title: string;
+  message: string;
+  route: "/tesoreria" | "/planificacion" | "/patrimonio";
+}
+
+export interface ExecutiveGoalHighlight {
+  id: string;
+  name: string;
+  currentAmount: number;
+  targetAmount: number;
+  progressPercent: number;
+  monthlyContributionTarget: number;
+  etaLabel: string;
+  currency: Currency;
+}
+
+export interface ExecutiveHomeSummary {
+  workspace: Workspace;
+  activeCurrency: Currency;
+  availableCurrencies: Currency[];
+  year: number;
+  month: string;
+  heroMetrics: Array<{
+    label: string;
+    value: string;
+    tone?: "neutral" | "positive" | "negative";
+    detail: string;
+  }>;
+  liquidityByAccount: Array<{
+    accountId: string;
+    accountName: string;
+    currency: Currency;
+    amount: number;
+    liquidityType: LiquidityType;
+    sharePercent: number;
+  }>;
+  monthlyCashTrend: Array<{
+    month: string;
+    income: number;
+    expense: number;
+    net: number;
+  }>;
+  alerts: ExecutiveHomeAlert[];
+  goals: ExecutiveGoalHighlight[];
+  insight: {
+    title: string;
+    body: string;
+  };
+  runwayMonths: number | null;
+}
+
 export interface MonthlyReport {
   month: string;
   income: number;
@@ -230,6 +370,7 @@ export interface WorkspaceData {
   invitations: WorkspaceInvitation[];
   categories: Category[];
   accounts: Account[];
+  accountAdjustments: AccountAdjustment[];
   transactions: Transaction[];
   goals: Goal[];
   goalContributions: GoalContribution[];
@@ -316,7 +457,31 @@ export interface TransactionFilter {
   year?: number;
   month?: string;
   categoryId?: string;
+  accountId?: string;
+  search?: string;
   type?: TransactionType;
+}
+
+export interface TransactionsWorkspaceSummary {
+  workspaceId: string;
+  appliedFilters: {
+    year?: number;
+    month?: string;
+    categoryId?: string;
+    accountId?: string;
+    search?: string;
+    type?: TransactionType;
+  };
+  totals: {
+    visibleCount: number;
+    incomeCount: number;
+    expenseCount: number;
+    transferCount: number;
+    inflowTotal: number;
+    outflowTotal: number;
+    netTotal: number;
+    needsReviewCount: number;
+  };
 }
 
 export interface FinanceRepository {
@@ -341,7 +506,17 @@ export interface FinanceRepository {
     accountId: string,
     patch: Partial<Account>
   ): Promise<Account>;
+  listAccountAdjustments(
+    workspaceId: string,
+    accountId: string
+  ): Promise<AccountAdjustment[]>;
+  createAccountAdjustment(
+    input: Omit<AccountAdjustment, "id" | "createdAt">
+  ): Promise<AccountAdjustment>;
   listTransactions(filter: TransactionFilter): Promise<Transaction[]>;
+  getTransactionsWorkspaceSummary?(
+    filter: TransactionFilter
+  ): Promise<TransactionsWorkspaceSummary>;
   createTransaction(
     input: Omit<Transaction, "id" | "createdAt" | "updatedAt">
   ): Promise<Transaction>;

@@ -1,0 +1,5 @@
+- [x] Marcar `redesign_transactions_workspace` como feature activa aprobada y alinear el estado persistido antes de tocar código de producto (R7)
+- [x] Extender el contrato compartido y la API/backend de movimientos para soportar filtros operativos y un resumen de revisión coherente con el ledger (R1, R2, R5, R6)
+- [x] Rediseñar `TransactionsPage` como mesa maestra-detalle con KPIs, filtros persistentes, importación visible y tabla densa con más contexto por fila (R1, R2, R5, R6)
+- [x] Ampliar la edición de movimientos para exponer el contexto completo requerido y refrescar la vista activa tras guardar cambios (R3, R4)
+- [x] Añadir cobertura ejecutable del resumen operativo, filtros y corrección de movimientos, y verificar con `npm run typecheck`, `npm run test` y `./init.sh` (R4, R7)

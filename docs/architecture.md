@@ -2,7 +2,7 @@
 
 ## Status
 
-Esta descripción refleja la arquitectura real detectada en el repositorio el 2026-06-15.
+Esta descripción refleja la arquitectura real detectada en el repositorio el 2026-06-23.
 
 ## Monorepo
 
@@ -60,12 +60,13 @@ Esta descripción refleja la arquitectura real detectada en el repositorio el 20
 - Punto de entrada: `src/frontend/src/main.tsx`
 - Shell principal: `src/frontend/src/app/App.tsx`
 - Navegación detectada:
-  - dashboard
-  - movimientos
-  - metas
-  - presupuestos
-  - reportes
-  - configuración
+  - `Inicio`
+  - `Tesorería`
+  - `Movimientos`
+  - `Planificación`
+  - `Patrimonio`
+  - `Ajustes`
+- Existe además la ruta legada `Reportes` como acceso secundario
 - El frontend consume `SessionPayload` y otros contratos desde `@family-finance/domain`.
 
 ## Backend
@@ -74,6 +75,7 @@ Esta descripción refleja la arquitectura real detectada en el repositorio el 20
 - Módulo raíz: `src/backend/src/app.module.ts`
 - Servicio central: `src/backend/src/common/finance.service.ts`
 - La lógica analítica se agrupa en `src/backend/src/common/analytics.ts`
+- La lógica operativa principal se concentra en `src/backend/src/common/finance.service.ts`
 
 ## External Sources
 
@@ -86,6 +88,6 @@ Estos artefactos parecen servir como seed o referencia visual. El alcance exacto
 ## Gaps And Reviewable Areas
 
 - No se detectaron workflows CI.
-- La importación CSV/XLSX y el bootstrap Google Sheets -> Postgres ya existen, pero todavía dependen de activación manual explícita por operador.
+- La importación CSV/XLSX, el pegado tabular y el bootstrap Google Sheets -> Postgres ya existen, pero todavía dependen de activación manual explícita por operador.
 - Existe `npm run smoke` como verificación ejecutable mínima del stack local.
-- La coexistencia de `dist/` con código fuente sugiere que el repositorio guarda artefactos de build; esto debe revisarse si se introduce CI más estricta.
+- `Movimientos` sigue siendo la siguiente gran superficie pendiente de rediseño operativo; el spec queda preparado para iterar sin ambigüedad.

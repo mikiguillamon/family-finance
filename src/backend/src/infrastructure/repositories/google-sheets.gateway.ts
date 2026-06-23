@@ -24,6 +24,7 @@ const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
   invitations: [],
   categories: [],
   accounts: [],
+  accountAdjustments: [],
   transactions: [],
   goals: [],
   goalContributions: [],
@@ -144,7 +145,9 @@ const tabDefinitions: Array<TabDefinition<any>> = [
       "type",
       "currency",
       "liquidityType",
-      "currentBalance"
+      "currentBalance",
+      "openingBalance",
+      "openingBalanceDate"
     ],
     toRows: (data) => data.accounts,
     applyRows: (target, rows) => {
@@ -157,11 +160,47 @@ const tabDefinitions: Array<TabDefinition<any>> = [
       type: getString(row, "type") as any,
       currency: getString(row, "currency") as Currency,
       liquidityType: getString(row, "liquidityType") as any,
-      currentBalance: getNumber(row, "currentBalance")
+      currentBalance: getNumber(row, "currentBalance"),
+      openingBalance: getNumber(row, "openingBalance"),
+      openingBalanceDate: getString(row, "openingBalanceDate")
     }),
     toRow: (row) => ({
       ...row,
-      currentBalance: String(row.currentBalance)
+      currentBalance: String(row.currentBalance),
+      openingBalance: String(row.openingBalance),
+      openingBalanceDate: row.openingBalanceDate
+    })
+  },
+  {
+    title: "accountAdjustments",
+    headers: [
+      "id",
+      "workspaceId",
+      "accountId",
+      "date",
+      "amount",
+      "reason",
+      "notes",
+      "createdAt"
+    ],
+    toRows: (data) => data.accountAdjustments,
+    applyRows: (target, rows) => {
+      target.accountAdjustments = rows;
+    },
+    fromRow: (row) => ({
+      id: getString(row, "id"),
+      workspaceId: getString(row, "workspaceId"),
+      accountId: getString(row, "accountId"),
+      date: getString(row, "date"),
+      amount: getNumber(row, "amount"),
+      reason: getString(row, "reason"),
+      notes: getOptionalString(row, "notes"),
+      createdAt: getString(row, "createdAt")
+    }),
+    toRow: (row) => ({
+      ...row,
+      amount: String(row.amount),
+      notes: row.notes || ""
     })
   },
   {

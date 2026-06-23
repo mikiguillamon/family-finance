@@ -17,12 +17,35 @@ import { Transaction, TransactionType } from "@family-finance/domain";
 export class TransactionsController {
   constructor(private readonly financeService: FinanceService) {}
 
+  @Get("summary")
+  summary(
+    @Query("workspaceId") workspaceId: string,
+    @Query("year") year?: string,
+    @Query("month") month?: string,
+    @Query("categoryId") categoryId?: string,
+    @Query("accountId") accountId?: string,
+    @Query("search") search?: string,
+    @Query("type") type?: TransactionType
+  ) {
+    return this.financeService.getTransactionsWorkspaceSummary({
+      workspaceId,
+      year: year ? Number(year) : undefined,
+      month,
+      categoryId,
+      accountId,
+      search,
+      type
+    });
+  }
+
   @Get()
   list(
     @Query("workspaceId") workspaceId: string,
     @Query("year") year?: string,
     @Query("month") month?: string,
     @Query("categoryId") categoryId?: string,
+    @Query("accountId") accountId?: string,
+    @Query("search") search?: string,
     @Query("type") type?: TransactionType
   ) {
     return this.financeService.listTransactions({
@@ -30,6 +53,8 @@ export class TransactionsController {
       year: year ? Number(year) : undefined,
       month,
       categoryId,
+      accountId,
+      search,
       type
     });
   }

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Budget, Currency } from "@family-finance/domain";
 import { api } from "../app/api";
-import { SectionCard } from "../components/Ui";
+import { PageIntro, SectionCard } from "../components/Ui";
 
 export function BudgetsPage({ workspaceId }: { workspaceId: string }) {
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -42,6 +42,18 @@ export function BudgetsPage({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="page-stack">
+      <PageIntro
+        eyebrow="Planificación"
+        title="Plan mensual y control por categoría"
+        description="Superficie temporal para conectar presupuesto y gasto real mientras se construye el forecast completo."
+        actions={<div className="pill-static">{selectedMonth}</div>}
+      >
+        <div className="inline-meta-list">
+          <span>{budgets.length} partidas visibles</span>
+          <span>Total planificado {totalPlanned.toLocaleString("es-ES")}</span>
+        </div>
+      </PageIntro>
+
       <SectionCard
         title="Mes operativo"
         subtitle="Filtro activo para crear y revisar presupuestos"

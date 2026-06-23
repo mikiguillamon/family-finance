@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { AnnualReport, MonthlyReport } from "@family-finance/domain";
 import { api } from "../app/api";
-import { MetricCard, MetricGrid, SectionCard } from "../components/Ui";
+import {
+  MetricCard,
+  MetricGrid,
+  PageIntro,
+  SectionCard
+} from "../components/Ui";
 
 export function ReportsPage({ workspaceId }: { workspaceId: string }) {
   const [report, setReport] = useState<AnnualReport | null>(null);
@@ -24,6 +29,18 @@ export function ReportsPage({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="page-stack">
+      <PageIntro
+        eyebrow="Analítica"
+        title="Lectura secundaria y comparativa"
+        description="Vista analítica de apoyo para entender totales, meses y plan vs real fuera del flujo operativo principal."
+        actions={<div className="pill-static">Año {year}</div>}
+      >
+        <div className="inline-meta-list">
+          <span>Ruta secundaria</span>
+          <span>{month}</span>
+        </div>
+      </PageIntro>
+
       <SectionCard
         title="Reporte anual"
         subtitle="Totales y seguimiento mensual"

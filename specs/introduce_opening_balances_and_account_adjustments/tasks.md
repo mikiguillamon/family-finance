@@ -1,0 +1,5 @@
+- [x] Marcar F1 como completada y activar `introduce_opening_balances_and_account_adjustments` como única feature en progreso (R6)
+- [x] Ampliar dominio, `WorkspaceData` y contrato de repositorio con saldo inicial y ajustes de cuenta (R1, R2, R5)
+- [x] Persistir la nueva colección y los nuevos campos en `local-json`, `google-sheets` y `postgres` con compatibilidad hacia atrás (R1, R2, R5)
+- [x] Exponer API mínima de tesorería para actualizar saldo inicial y listar/crear ajustes por cuenta (R2, R3, R4)
+- [x] Añadir cobertura ejecutable para persistencia y cálculo reproducible de apertura + ajustes sin romper el baseline (R4, R5, R6)

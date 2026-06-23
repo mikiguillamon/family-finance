@@ -3,10 +3,12 @@
 ## Repository Snapshot
 
 - Project: `family-finance-platform`
-- Description: Monorepo inicial para una app SaaS de finanzas familiares.
-- Git repository: `Unknown` from current working directory. `git status` returned `fatal: not a git repository`.
+- Description: Monorepo SaaS de finanzas familiares con shell operativo orientado por decisiones financieras.
+- Git repository: detectado correctamente en la raíz del workspace
+- Branch observed during this review: `feature/redesign_transactions_workspace`
+- Working tree status: hay cambios locales acumulados que ya incluyen el rediseño de shell, tesorería, inicio ejecutivo y ahora la nueva mesa operativa de movimientos; la siguiente integración correcta es consolidarlos y fusionarlos a `main`
 - Harness bootstrap status: `done`
-- Last harness verification: `./init.sh` passed on 2026-06-15
+- Last harness verification: `./init.sh` passed on 2026-06-23
 
 ## Detected Stack
 
@@ -15,7 +17,7 @@
 - Frontend: React 18 + Vite 6 in `src/frontend`
 - Backend: NestJS 10 in `src/backend`
 - Shared package: `src/shared/domain`
-- Data layer: `local-json`, `google-sheets` and `postgres` implemented behind the same repository contract
+- Data layer: `local-json`, `google-sheets` and `postgres` behind the same repository contract
 
 ## Code Directories
 
@@ -27,45 +29,36 @@
 
 - `tests/`
 
-## Detected Commands
+## Verified Commands
 
-- Setup: `npm install` documented in `README.md`
-- Lint: `npm run lint`
+- Setup documented: `npm install`
 - Format check: `npm run format:check`
+- Lint: `npm run lint`
 - Typecheck: `npm run typecheck`
 - Test: `npm run test`
 - Build: `npm run build`
 - Smoke test: `npm run smoke`
-- Google Sheets verification: `npm run verify:google-sheets`
-- Dev frontend: `npm run dev:frontend`
-- Dev backend: `npm run dev:backend`
-- Dev full stack: `npm run dev`
+- Full harness: `./init.sh`
 
-## Existing Conventions Inferred
+## Operational Capabilities Verified
 
-- Monorepo layout under `src/` with separate frontend, backend and shared domain workspaces
-- Shared path alias `@family-finance/domain`
-- Strict TypeScript enabled in `tsconfig.base.json`
-- Frontend code uses React function components and named exports
-- Backend code uses NestJS modules, controllers and dependency injection tokens
-- Source uses double quotes and semicolon-terminated statements
-- Existing repo includes build outputs in `src/backend/dist` and `src/frontend/dist`
-- Flujo Git objetivo: `main` estable + ramas `feature/<feature-id>` para toda nueva implementación
-
-## Operational Capabilities
-
-- Importación real de movimientos CSV/XLSX desde `Movimientos`
-- Bootstrap Google Sheets -> Postgres desde `Configuración`
+- `Inicio` ejecutivo con métricas, alertas y señales de tesorería/metas
+- `Tesorería` con resumen global, ledger por cuenta, saldo inicial y ajustes
+- `Movimientos` con alta, edición, filtros, importación CSV/XLSX y pegado tabular
+- Bootstrap Google Sheets -> Postgres desde `Ajustes`
 - Despliegue documentado para frontend, backend y PostgreSQL en Coolify
 
-## Pending Features
+## SDD Queue Status
 
-- None. All registered features are currently `done`.
+- `redesign_transactions_workspace` queda implementada y verificada en esta rama
+- La siguiente feature candidata pasa a ser `unify_budgets_and_forecast_into_planning`
+- En cola después siguen `build_wealth_and_goals_hub` y `simplify_reports_and_admin_surfaces`
 
-## Active Blockers
+## Active Risks
 
-- No formatter auto-fix is enforced in hooks or CI yet, so consistency still depends on running the commands explicitly.
+- El estado persistido del repo había quedado desalineado respecto a Git y a la navegación real; esta revisión lo corrige, pero conviene mantener `progress/current.md` actualizado en cada cierre de feature
+- No se detectan hooks o CI que fuerce formato/lint automáticamente; la disciplina sigue dependiendo del harness y de ejecutar los comandos locales
 
 ## Recommended Next Prompt
 
-`Define nuevas features en feature_list.json si quieres seguir ampliando producto; el baseline actual ya está íntegramente verificado.`
+`Continua con unify_budgets_and_forecast_into_planning usando SDD: crea el spec si aún no existe, para en spec_ready y espera aprobación humana antes de implementar.`

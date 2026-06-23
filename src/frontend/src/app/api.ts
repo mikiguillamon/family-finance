@@ -1,10 +1,12 @@
 import {
   AnnualReport,
   Account,
+  AccountLedgerView,
   Budget,
   Category,
   Currency,
   DashboardSummary,
+  ExecutiveHomeSummary,
   GoogleSheetsBootstrapResult,
   Goal,
   GoalContribution,
@@ -16,6 +18,8 @@ import {
   TransactionImportExecutionResult,
   TransactionImportPreview,
   TransactionType,
+  TransactionsWorkspaceSummary,
+  TreasurySummary,
   Workspace,
   WorkspaceBackupReview,
   WorkspaceData,
@@ -77,15 +81,56 @@ export const api = {
     request<DashboardSummary>(
       `/dashboard/summary?workspaceId=${workspaceId}&currency=${currency}&year=${year}`
     ),
+  dashboardHome: (
+    workspaceId: string,
+    currency: Currency,
+    year: number,
+    month: string
+  ) =>
+    request<ExecutiveHomeSummary>(
+      `/dashboard/home?workspaceId=${workspaceId}&currency=${currency}&year=${year}&month=${month}`
+    ),
   transactions: (
     workspaceId: string,
-    filters?: { year?: number; month?: string; type?: TransactionType | "" }
+    filters?: {
+      year?: number;
+      month?: string;
+      type?: TransactionType | "";
+      search?: string;
+      categoryId?: string;
+      accountId?: string;
+    }
   ) => {
     const searchParams = new URLSearchParams({ workspaceId });
     if (filters?.year) searchParams.set("year", String(filters.year));
     if (filters?.month) searchParams.set("month", filters.month);
     if (filters?.type) searchParams.set("type", filters.type);
+    if (filters?.search) searchParams.set("search", filters.search);
+    if (filters?.categoryId) searchParams.set("categoryId", filters.categoryId);
+    if (filters?.accountId) searchParams.set("accountId", filters.accountId);
     return request<Transaction[]>(`/transactions?${searchParams.toString()}`);
+  },
+  transactionsSummary: (
+    workspaceId: string,
+    filters?: {
+      year?: number;
+      month?: string;
+      type?: TransactionType | "";
+      search?: string;
+      categoryId?: string;
+      accountId?: string;
+    }
+  ) => {
+    const searchParams = new URLSearchParams({ workspaceId });
+    if (filters?.year) searchParams.set("year", String(filters.year));
+    if (filters?.month) searchParams.set("month", filters.month);
+    if (filters?.type) searchParams.set("type", filters.type);
+    if (filters?.search) searchParams.set("search", filters.search);
+    if (filters?.categoryId) searchParams.set("categoryId", filters.categoryId);
+    if (filters?.accountId) searchParams.set("accountId", filters.accountId);
+    return request<TransactionsWorkspaceSummary>(
+      `/transactions/summary?${searchParams.toString()}`
+    );
   },
   createTransaction: (
     payload: Omit<Transaction, "id" | "createdAt" | "updatedAt">
@@ -174,6 +219,56 @@ export const api = {
     ),
   accounts: (workspaceId: string) =>
     request<Account[]>(`/accounts?workspaceId=${workspaceId}`),
+  treasurySummary: (workspaceId: string, month: string) =>
+    request<TreasurySummary>(
+      `/treasury/summary?workspaceId=${workspaceId}&month=${month}`
+    ),
+  treasuryLedger: (workspaceId: string, accountId: string, month: string) =>
+    request<AccountLedgerView>(
+      `/treasury/accounts/${accountId}/ledger?workspaceId=${workspaceId}&month=${month}`
+    ),
+  updateAccountOpeningBalance: (
+    workspaceId: string,
+    accountId: string,
+    openingBalance: number,
+    openingBalanceDate: string,
+    month: string
+  ) =>
+    request<{
+      account: Account;
+      ledger: AccountLedgerView;
+      summary: TreasurySummary;
+    }>(`/treasury/accounts/${accountId}/opening-balance`, {
+      method: "POST",
+      body: JSON.stringify({
+        workspaceId,
+        openingBalance,
+        openingBalanceDate,
+        month
+      })
+    }),
+  createAccountAdjustment: (
+    workspaceId: string,
+    accountId: string,
+    payload: {
+      date: string;
+      amount: number;
+      reason: string;
+      notes?: string;
+    },
+    month: string
+  ) =>
+    request<{
+      ledger: AccountLedgerView;
+      summary: TreasurySummary;
+    }>(`/treasury/accounts/${accountId}/adjustments`, {
+      method: "POST",
+      body: JSON.stringify({
+        workspaceId,
+        month,
+        ...payload
+      })
+    }),
   updateAccountBalance: (
     workspaceId: string,
     accountId: string,

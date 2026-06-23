@@ -11,7 +11,7 @@ import {
   WorkspaceData
 } from "@family-finance/domain";
 import { api } from "../app/api";
-import { SectionCard } from "../components/Ui";
+import { PageIntro, SectionCard } from "../components/Ui";
 
 export function SettingsPage({
   workspaceId,
@@ -232,6 +232,19 @@ export function SettingsPage({
 
   return (
     <div className="page-stack">
+      <PageIntro
+        eyebrow="Ajustes"
+        title="Administración y mantenimiento del workspace"
+        description="Superficie reservada para catálogo, proveedor de datos, backup, workspaces y configuración operativa avanzada."
+        actions={<div className="pill-static">{accounts.length} cuentas</div>}
+      >
+        <div className="inline-meta-list">
+          <span>{categories.length} categorías</span>
+          <span>{recurringRules.length} reglas recurrentes</span>
+          <span>Separado de la operación diaria</span>
+        </div>
+      </PageIntro>
+
       <SectionCard
         title="Gestion de workspaces"
         subtitle="Alta básica e invitaciones del grupo activo"

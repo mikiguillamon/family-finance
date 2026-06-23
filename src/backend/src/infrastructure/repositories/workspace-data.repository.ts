@@ -2,6 +2,7 @@ import { NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import {
   Account,
+  AccountAdjustment,
   Budget,
   Category,
   FinanceRepository,
@@ -20,6 +21,24 @@ import {
 export abstract class WorkspaceDataRepository implements FinanceRepository {
   protected abstract loadData(): Promise<WorkspaceData>;
   protected abstract persistData(data: WorkspaceData): Promise<void>;
+
+  private normalizeAccount(account: Account): Account {
+    const openingBalance =
+      typeof account.openingBalance === "number"
+        ? account.openingBalance
+        : account.currentBalance;
+    const openingBalanceDate =
+      typeof account.openingBalanceDate === "string" &&
+      account.openingBalanceDate
+        ? account.openingBalanceDate
+        : new Date().toISOString().slice(0, 10);
+
+    return {
+      ...account,
+      openingBalance,
+      openingBalanceDate
+    };
+  }
 
   private replaceScopedCollection<T extends { workspaceId: string }>(
     current: T[],
@@ -181,7 +200,10 @@ export abstract class WorkspaceDataRepository implements FinanceRepository {
 
   async listAccounts(workspaceId: string) {
     const data = await this.loadData();
-    return data.accounts.filter((item) => item.workspaceId === workspaceId);
+    data.accountAdjustments ||= [];
+    return data.accounts
+      .filter((item) => item.workspaceId === workspaceId)
+      .map((account) => this.normalizeAccount(account));
   }
 
   async updateAccount(
@@ -190,16 +212,44 @@ export abstract class WorkspaceDataRepository implements FinanceRepository {
     patch: Partial<Account>
   ) {
     const data = await this.loadData();
+    data.accountAdjustments ||= [];
     const account = data.accounts.find(
       (item) => item.workspaceId === workspaceId && item.id === accountId
     );
     if (!account) throw new NotFoundException("Cuenta no encontrada");
     Object.assign(account, patch);
     await this.persistData(data);
-    return account;
+    return this.normalizeAccount(account);
+  }
+
+  async listAccountAdjustments(workspaceId: string, accountId: string) {
+    const data = await this.loadData();
+    data.accountAdjustments ||= [];
+    return data.accountAdjustments
+      .filter(
+        (item) =>
+          item.workspaceId === workspaceId && item.accountId === accountId
+      )
+      .sort((left, right) => right.date.localeCompare(left.date));
+  }
+
+  async createAccountAdjustment(
+    input: Omit<AccountAdjustment, "id" | "createdAt">
+  ) {
+    const data = await this.loadData();
+    data.accountAdjustments ||= [];
+    const adjustment: AccountAdjustment = {
+      ...input,
+      id: randomUUID(),
+      createdAt: new Date().toISOString()
+    };
+    data.accountAdjustments.push(adjustment);
+    await this.persistData(data);
+    return adjustment;
   }
 
   async listTransactions(filter: TransactionFilter) {
+    const searchTerm = filter.search?.trim().toLowerCase();
     const data = await this.loadData();
     return data.transactions
       .filter((transaction) => transaction.workspaceId === filter.workspaceId)
@@ -216,6 +266,19 @@ export abstract class WorkspaceDataRepository implements FinanceRepository {
       )
       .filter((transaction) =>
         filter.categoryId ? transaction.categoryId === filter.categoryId : true
+      )
+      .filter((transaction) =>
+        filter.accountId
+          ? transaction.fromAccountId === filter.accountId ||
+            transaction.toAccountId === filter.accountId
+          : true
+      )
+      .filter((transaction) =>
+        searchTerm
+          ? `${transaction.description} ${transaction.notes || ""}`
+              .toLowerCase()
+              .includes(searchTerm)
+          : true
       )
       .sort((left, right) => right.date.localeCompare(left.date));
   }
@@ -362,6 +425,8 @@ export abstract class WorkspaceDataRepository implements FinanceRepository {
     backup: WorkspaceData
   ): Promise<WorkspaceData> {
     const data = await this.loadData();
+    data.accountAdjustments ||= [];
+    backup.accountAdjustments ||= [];
     const workspace = backup.workspaces.find((item) => item.id === workspaceId);
 
     if (!workspace) {
@@ -403,6 +468,11 @@ export abstract class WorkspaceDataRepository implements FinanceRepository {
       data.accounts,
       workspaceId,
       backup.accounts
+    );
+    data.accountAdjustments = this.replaceScopedCollection(
+      data.accountAdjustments,
+      workspaceId,
+      backup.accountAdjustments
     );
     data.transactions = this.replaceScopedCollection(
       data.transactions,
@@ -452,6 +522,7 @@ export abstract class WorkspaceDataRepository implements FinanceRepository {
 
   async getWorkspaceData(workspaceId: string): Promise<WorkspaceData> {
     const data = await this.loadData();
+    data.accountAdjustments ||= [];
     return {
       ...data,
       memberships: data.memberships.filter(
@@ -464,7 +535,10 @@ export abstract class WorkspaceDataRepository implements FinanceRepository {
       categories: data.categories.filter(
         (item) => item.workspaceId === workspaceId
       ),
-      accounts: data.accounts.filter(
+      accounts: data.accounts
+        .filter((item) => item.workspaceId === workspaceId)
+        .map((account) => this.normalizeAccount(account)),
+      accountAdjustments: data.accountAdjustments.filter(
         (item) => item.workspaceId === workspaceId
       ),
       transactions: data.transactions.filter(

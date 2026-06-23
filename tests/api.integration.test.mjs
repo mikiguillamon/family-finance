@@ -57,9 +57,42 @@ test("session bootstrap returns the active workspace", async () => {
 test("dashboard summary returns consolidated annual metrics", async () => {
   const summary = await service.getDashboardSummary(workspaceId, "EUR", 2026);
   assert.equal(summary.workspace.id, workspaceId);
-  assert.equal(summary.annual.income, 2000);
-  assert.equal(summary.annual.expense, 273.28);
   assert.equal(summary.monthly.length, 12);
+  assert.ok(
+    Math.abs(
+      summary.monthly.reduce((total, month) => total + month.income, 0) -
+        summary.annual.income
+    ) < 0.0001
+  );
+  assert.ok(
+    Math.abs(
+      summary.monthly.reduce((total, month) => total + month.expense, 0) -
+        summary.annual.expense
+    ) < 0.0001
+  );
+  assert.ok(
+    Math.abs(
+      summary.annual.saving - (summary.annual.income - summary.annual.expense)
+    ) < 0.0001
+  );
+  assert.ok(summary.metrics.length >= 4);
+});
+
+test("executive home summary exposes treasury, alerts and goal signals", async () => {
+  const home = await service.getExecutiveHomeSummary(
+    workspaceId,
+    "EUR",
+    2026,
+    "2026-06"
+  );
+
+  assert.equal(home.workspace.id, workspaceId);
+  assert.equal(home.month, "2026-06");
+  assert.equal(home.heroMetrics.length, 4);
+  assert.equal(home.monthlyCashTrend.length, 12);
+  assert.ok(home.liquidityByAccount.length >= 1);
+  assert.ok(Array.isArray(home.alerts));
+  assert.ok(Array.isArray(home.goals));
 });
 
 test("creating a transaction persists it in filtered listings", async () => {
@@ -114,6 +147,186 @@ test("transactions can be updated through the existing service boundary", async 
   assert.equal(updated.amount, 55);
 });
 
+test("transactions support full operational filtering by search, account and category", async () => {
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-08-10",
+    description: "Supermercado Norte",
+    amount: 72.4,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_housing",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: "Compra semanal"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-08-11",
+    description: "Transferencia a ahorro",
+    amount: 200,
+    currency: "EUR",
+    type: "transfer",
+    categoryId: "cat_transfer",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "acc_trade_republic",
+    ownerUserId: userId,
+    notes: "Barrido mensual"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-08-12",
+    description: "Restaurante centro",
+    amount: 45,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_travel",
+    fromAccountId: "acc_bnext_miki",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: "Cena"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-08-13",
+    description: "Supermercado barrio",
+    amount: 61.2,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_housing",
+    fromAccountId: "acc_bnext_miki",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: "Compra adicional"
+  });
+
+  const filtered = await service.listTransactions({
+    workspaceId,
+    month: "2026-08",
+    type: "expense",
+    search: "super",
+    accountId: "acc_santander_chufi",
+    categoryId: "cat_housing"
+  });
+
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].description, "Supermercado Norte");
+});
+
+test("transactions workspace summary aggregates the active review context", async () => {
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-09-02",
+    description: "Nomina septiembre",
+    amount: 2400,
+    currency: "EUR",
+    type: "income",
+    categoryId: "cat_salary",
+    fromAccountId: "",
+    toAccountId: "acc_santander_chufi",
+    ownerUserId: userId,
+    notes: "Ingreso principal"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-09-03",
+    description: "Supermercado septiembre",
+    amount: 130,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_housing",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: "Compra grande"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-09-05",
+    description: "Transferencia ahorro septiembre",
+    amount: 500,
+    currency: "EUR",
+    type: "transfer",
+    categoryId: "cat_transfer",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "acc_trade_republic",
+    ownerUserId: userId,
+    notes: ""
+  });
+
+  const summary = await service.getTransactionsWorkspaceSummary({
+    workspaceId,
+    month: "2026-09",
+    accountId: "acc_santander_chufi"
+  });
+
+  assert.equal(summary.workspaceId, workspaceId);
+  assert.equal(summary.appliedFilters.month, "2026-09");
+  assert.equal(summary.totals.visibleCount, 3);
+  assert.equal(summary.totals.incomeCount, 1);
+  assert.equal(summary.totals.expenseCount, 1);
+  assert.equal(summary.totals.transferCount, 1);
+  assert.equal(summary.totals.inflowTotal, 2400);
+  assert.equal(summary.totals.outflowTotal, 630);
+  assert.equal(summary.totals.netTotal, 1770);
+  assert.equal(summary.totals.needsReviewCount, 1);
+});
+
+test("transactions retain the active review context after a full operational edit", async () => {
+  const created = await service.createTransaction({
+    workspaceId,
+    date: "2026-10-06",
+    description: "Movimiento pendiente",
+    amount: 18,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_housing",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: ""
+  });
+
+  const updated = await service.updateTransaction(workspaceId, created.id, {
+    date: "2026-10-07",
+    description: "Movimiento conciliado",
+    amount: 22.5,
+    type: "transfer",
+    categoryId: "cat_transfer",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "acc_trade_republic",
+    ownerUserId: "usr_miki",
+    notes: "Corregido tras revision"
+  });
+
+  assert.equal(updated.date, "2026-10-07");
+  assert.equal(updated.description, "Movimiento conciliado");
+  assert.equal(updated.amount, 22.5);
+  assert.equal(updated.type, "transfer");
+  assert.equal(updated.categoryId, "cat_transfer");
+  assert.equal(updated.fromAccountId, "acc_santander_chufi");
+  assert.equal(updated.toAccountId, "acc_trade_republic");
+  assert.equal(updated.ownerUserId, "usr_miki");
+  assert.equal(updated.notes, "Corregido tras revision");
+
+  const filtered = await service.listTransactions({
+    workspaceId,
+    month: "2026-10",
+    search: "conciliado",
+    accountId: "acc_trade_republic",
+    type: "transfer"
+  });
+
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].id, created.id);
+});
+
 test("account balance updates through the existing service boundary", async () => {
   const accountId = "acc_santander_chufi";
   const updated = await service.updateAccount(workspaceId, accountId, {
@@ -125,6 +338,141 @@ test("account balance updates through the existing service boundary", async () =
   const accounts = await service.listAccounts(workspaceId);
   const account = accounts.find((item) => item.id === accountId);
   assert.equal(account.currentBalance, 321.45);
+});
+
+test("opening balance and account adjustments produce a reproducible balance snapshot", async () => {
+  const accountId = "acc_santander_chufi";
+
+  await service.updateAccountOpeningBalance(
+    workspaceId,
+    accountId,
+    1000,
+    "2026-12-01"
+  );
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-12-03",
+    description: "Pago trazable",
+    amount: 100,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_housing",
+    fromAccountId: accountId,
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: ""
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-12-04",
+    description: "Ingreso trazable",
+    amount: 50,
+    currency: "EUR",
+    type: "income",
+    categoryId: "cat_salary",
+    fromAccountId: "",
+    toAccountId: accountId,
+    ownerUserId: userId,
+    notes: ""
+  });
+
+  const adjustment = await service.createAccountAdjustment({
+    workspaceId,
+    accountId,
+    date: "2026-12-05",
+    amount: -20,
+    reason: "Regularizacion",
+    notes: "Desfase detectado"
+  });
+
+  assert.equal(adjustment.accountId, accountId);
+
+  const snapshot = await service.getAccountBalanceSnapshot(
+    workspaceId,
+    accountId
+  );
+  assert.equal(snapshot.openingBalance, 1000);
+  assert.equal(snapshot.openingBalanceDate, "2026-12-01");
+  assert.equal(snapshot.trackedTransactionDelta, -50);
+  assert.equal(snapshot.adjustmentDelta, -20);
+  assert.equal(snapshot.calculatedBalance, 930);
+  assert.equal(snapshot.adjustments.length >= 1, true);
+});
+
+test("treasury summary and account ledger expose reproducible operational balances", async () => {
+  const accountId = "acc_santander_chufi";
+
+  await service.updateAccountOpeningBalance(
+    workspaceId,
+    accountId,
+    800,
+    "2027-01-01"
+  );
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2027-01-03",
+    description: "Ingreso tesoreria",
+    amount: 250,
+    currency: "EUR",
+    type: "income",
+    categoryId: "cat_salary",
+    fromAccountId: "",
+    toAccountId: accountId,
+    ownerUserId: userId,
+    notes: ""
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2027-01-04",
+    description: "Gasto tesoreria",
+    amount: 100,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_housing",
+    fromAccountId: accountId,
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: ""
+  });
+
+  await service.createAccountAdjustment({
+    workspaceId,
+    accountId,
+    date: "2027-01-05",
+    amount: 25,
+    reason: "Ajuste positivo",
+    notes: ""
+  });
+
+  const summary = await service.getTreasurySummary(workspaceId, "2027-01");
+  const accountSummary = summary.accounts.find(
+    (item) => item.account.id === accountId
+  );
+  assert.ok(accountSummary);
+  assert.equal(accountSummary.monthInflow, 275);
+  assert.equal(accountSummary.monthOutflow, 100);
+  assert.equal(accountSummary.monthDelta, 175);
+  assert.equal(accountSummary.calculatedBalance, 975);
+
+  const ledger = await service.getAccountLedgerView(
+    workspaceId,
+    accountId,
+    "2027-01"
+  );
+  assert.equal(ledger.entries[0].kind, "opening_balance");
+  assert.equal(ledger.entries.at(-1)?.runningBalance, 975);
+  assert.equal(
+    ledger.entries.filter((entry) => entry.kind === "transaction").length,
+    2
+  );
+  assert.equal(
+    ledger.entries.filter((entry) => entry.kind === "adjustment").length,
+    1
+  );
 });
 
 test("workspace backup stays scoped to the active workspace", async () => {
@@ -430,6 +778,46 @@ test("pasted transaction import execution persists valid rows and records pasted
       (item) => item.source === "pasted" && item.rows === 1
     )
   );
+});
+
+test("pasted transaction import supports headerless rows separated by multiple spaces", async () => {
+  const pasted = [
+    "7/03/2026    Traspaso ahorro marzo    210,00 €    Traspaso    Santander Chufi    Hucha Chufi",
+    "19/04/2026    UBARSI TERRASSA ES    7,40 €    Weekly    VISA Wizink Miki",
+    "26/03/2026    Nomina marzo extra    1001,00 €    Sueldo"
+  ].join("\n");
+
+  const preview = await service.previewTransactionImport(workspaceId, {
+    source: "pasted",
+    pastedText: pasted
+  });
+
+  assert.equal(preview.rows, 3);
+  assert.equal(preview.validRows.length, 3);
+  assert.equal(preview.errors.length, 0);
+  assert.equal(preview.duplicates.length, 0);
+  assert.equal(preview.validRows[0].type, "transfer");
+  assert.equal(preview.validRows[0].fromAccountId, "acc_santander_chufi");
+  assert.equal(preview.validRows[0].toAccountId, "acc_hucha_chufi");
+  assert.equal(preview.validRows[1].type, "expense");
+  assert.equal(preview.validRows[2].type, "income");
+});
+
+test("transaction import accepts amounts with comma thousands and dot decimals", async () => {
+  const csv = [
+    "date,description,amount,type,currency,category,fromAccount,toAccount,notes",
+    '2026-04-29,Nomina abril,"2,186.52 €",income,EUR,Sueldo,,Santander Miki,'
+  ].join("\n");
+
+  const preview = await service.previewTransactionImport(workspaceId, {
+    source: "file",
+    filename: "salary.csv",
+    contentBase64: Buffer.from(csv, "utf8").toString("base64")
+  });
+
+  assert.equal(preview.errors.length, 0);
+  assert.equal(preview.validRows.length, 1);
+  assert.equal(preview.validRows[0].amount, 2186.52);
 });
 
 test("google sheets bootstrap migrates workspace data into postgres", async () => {

@@ -1,0 +1,6 @@
+- [x] Marcar `build_treasury_hub_and_account_ledger` como única feature activa y alinear el estado persistido del repo (R6)
+- [x] Añadir agregados y contratos de dominio para resumen de tesorería y ledger por cuenta (R1, R2, R5)
+- [x] Implementar en backend el cálculo de resumen global y ledger de cuenta con endpoints dedicados (R1, R2, R3, R4, R5)
+- [x] Conectar el cliente frontend a la nueva API de tesorería (R1, R2, R3, R4)
+- [x] Rediseñar `Tesorería` como hub maestra-detalle con KPIs, cards de cuenta, ledger y formularios operativos (R1, R2, R3, R4, R5)
+- [x] Añadir cobertura ejecutable para resumen y ledger reproducibles, incluyendo actualización de saldo inicial y ajustes (R1, R2, R3, R4, R6)

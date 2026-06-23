@@ -1,0 +1,5 @@
+- [x] Marcar `replace_dashboard_with_executive_home` como única feature activa y alinear el estado persistido del repo (R6)
+- [x] Añadir el agregado de dominio y el endpoint backend para el nuevo Inicio ejecutivo (R1, R2, R3, R4)
+- [x] Implementar el cálculo backend del resumen ejecutivo reutilizando señales de tesorería, gasto y metas (R1, R2, R3, R4)
+- [x] Rehacer `DashboardPage` como hub ejecutivo con KPIs, tendencia, alertas, liquidez y metas destacadas (R1, R2, R3, R4, R5)
+- [x] Añadir cobertura ejecutable del nuevo contrato de Inicio y sus señales clave (R1, R3, R4, R6)

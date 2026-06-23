@@ -10,6 +10,93 @@
   },
   "features": [
     {
+      "id": "redesign_shell_and_navigation_for_financial_decisions",
+      "title": "Redesign shell and navigation for financial decisions",
+      "status": "done",
+      "sdd": true,
+      "summary": "Rehacer el shell principal, la navegación y el sistema visual base para reorganizar la app por decisiones financieras reales.",
+      "evidence": [
+        "La navegación principal ya expone `Inicio`, `Tesorería`, `Movimientos`, `Planificación`, `Patrimonio` y `Ajustes`",
+        "Las rutas antiguas críticas se preservan mediante equivalencias o redirects sin perder acceso a capacidades existentes",
+        "Existe una nueva base visual con shell, page intros y una primera superficie de tesorería",
+        "`npm run typecheck`, `npm run test` y `./init.sh` pasan con la nueva estructura"
+      ]
+    },
+    {
+      "id": "introduce_opening_balances_and_account_adjustments",
+      "title": "Introduce opening balances and account adjustments",
+      "status": "done",
+      "sdd": true,
+      "summary": "Fijar el modelo financiero trazable basado en saldo inicial y ajustes manuales por cuenta.",
+      "evidence": [
+        "El dominio ya soporta `openingBalance`, `openingBalanceDate` y la nueva entidad `AccountAdjustment`",
+        "La persistencia de saldo inicial y ajustes ya existe en `local-json`, `google-sheets` y `postgres` bajo el mismo contrato de repositorio",
+        "La API ya expone endpoints mínimos de tesorería para actualizar saldo inicial y listar/crear ajustes por cuenta",
+        "La suite ejecutable ya cubre un balance reproducible a partir de saldo inicial, movimientos y ajustes",
+        "`npm run typecheck`, `npm run test` y `./init.sh` pasan con el nuevo modelo"
+      ]
+    },
+    {
+      "id": "build_treasury_hub_and_account_ledger",
+      "title": "Build treasury hub and account ledger",
+      "status": "done",
+      "sdd": true,
+      "summary": "Crear la nueva superficie de tesorería con resumen global, cuentas y detalle ledger por cuenta.",
+      "evidence": [
+        "La API ya expone `GET /treasury/summary` y `GET /treasury/accounts/:id/ledger` con balances y timeline reproducibles por cuenta",
+        "La pantalla `Tesorería` ya opera como hub maestra-detalle con KPIs, alertas, selección de cuentas, ledger y formularios de saldo inicial y ajustes",
+        "Las acciones de saldo inicial y ajuste refrescan el ledger y el resumen sin pasar por configuración",
+        "La suite ejecutable ya cubre resumen y ledger de tesorería, y `npm run typecheck`, `npm run test` y `./init.sh` pasan"
+      ]
+    },
+    {
+      "id": "replace_dashboard_with_executive_home",
+      "title": "Replace dashboard with executive home",
+      "status": "done",
+      "sdd": true,
+      "summary": "Sustituir el dashboard actual por un hub ejecutivo emocional y accionable.",
+      "evidence": [
+        "La API ya expone `GET /dashboard/home` con un agregado ejecutivo coherente con Tesorería, metas y planificación",
+        "`Inicio` ya muestra KPIs ejecutivos, insight narrativo, alertas accionables, evolución mensual de caja y composición de liquidez",
+        "La pantalla permite cambiar año, mes y moneda sin perder la lectura principal ni las rutas operativas relacionadas",
+        "La suite ya cubre el nuevo contrato de Inicio y `npm run typecheck`, `npm run test` y `./init.sh` pasan"
+      ]
+    },
+    {
+      "id": "redesign_transactions_workspace",
+      "title": "Redesign transactions workspace",
+      "status": "done",
+      "sdd": true,
+      "summary": "Convertir la pantalla de movimientos en una mesa operativa más clara, densa y orientada a revisión.",
+      "evidence": [
+        "La API ya soporta filtros operativos por búsqueda, cuenta y categoría además de un resumen dedicado en `GET /transactions/summary`",
+        "`Movimientos` ya funciona como mesa operativa con KPIs, filtros persistentes, importación visible, tabla densa y edición completa del movimiento seleccionado",
+        "La suite ejecutable ya cubre resumen operativo, filtros enriquecidos y corrección completa de movimientos",
+        "`npm run typecheck`, `npm run test` y `./init.sh` pasan con el rediseño de la superficie de movimientos"
+      ]
+    },
+    {
+      "id": "unify_budgets_and_forecast_into_planning",
+      "title": "Unify budgets and forecast into planning",
+      "status": "pending",
+      "sdd": true,
+      "summary": "Fusionar presupuestos y previsión en una superficie única de planificación."
+    },
+    {
+      "id": "build_wealth_and_goals_hub",
+      "title": "Build wealth and goals hub",
+      "status": "pending",
+      "sdd": true,
+      "summary": "Rehacer metas como una experiencia de patrimonio, ahorro y progreso financiero."
+    },
+    {
+      "id": "simplify_reports_and_admin_surfaces",
+      "title": "Simplify reports and admin surfaces",
+      "status": "pending",
+      "sdd": true,
+      "summary": "Reducir complejidad de reportes y ajustes para separar operación diaria de administración."
+    },
+    {
       "id": "add_pasted_table_transaction_import",
       "title": "Add pasted table transaction import",
       "status": "done",

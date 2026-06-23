@@ -8,6 +8,7 @@ import { ReportsController } from "./modules/reports/reports.controller";
 import { RecurringRulesController } from "./modules/recurring-rules/recurring-rules.controller";
 import { SettingsController } from "./modules/settings/settings.controller";
 import { TransactionsController } from "./modules/transactions/transactions.controller";
+import { TreasuryController } from "./modules/treasury/treasury.controller";
 import { WorkspacesController } from "./modules/workspaces/workspaces.controller";
 import { FinanceService } from "./common/finance.service";
 import { env } from "./config/env";
@@ -26,7 +27,8 @@ import { PostgresFinanceRepository } from "./infrastructure/repositories/postgre
     RecurringRulesController,
     BudgetsController,
     SettingsController,
-    ReportsController
+    ReportsController,
+    TreasuryController
   ],
   providers: [
     FinanceService,

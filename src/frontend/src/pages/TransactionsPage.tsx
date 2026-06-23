@@ -1,39 +1,102 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
+  Account,
+  Category,
   Currency,
   Transaction,
   TransactionImportExecutionResult,
   TransactionImportPreview,
-  TransactionType
+  TransactionType,
+  TransactionsWorkspaceSummary
 } from "@family-finance/domain";
 import { api } from "../app/api";
-import { SectionCard } from "../components/Ui";
+import {
+  MetricCard,
+  MetricGrid,
+  PageIntro,
+  SectionCard
+} from "../components/Ui";
 
-const defaultForm: Omit<
+type TransactionDraft = Omit<
   Transaction,
   "id" | "createdAt" | "updatedAt" | "workspaceId"
-> = {
-  date: "2026-06-15",
-  description: "",
-  amount: 0,
-  currency: "EUR" as Currency,
-  type: "expense" as TransactionType,
-  categoryId: "cat_housing",
-  fromAccountId: "acc_santander_chufi",
-  toAccountId: "",
-  ownerUserId: "usr_chufi",
-  notes: ""
-};
+>;
+
+function createTransactionDraft(
+  accounts: Account[],
+  categories: Category[],
+  overrides: Partial<TransactionDraft> = {}
+): TransactionDraft {
+  const expenseCategory =
+    categories.find((category) => category.kind === "expense") || categories[0];
+  const primaryAccount = accounts[0];
+
+  return {
+    date: "2026-06-15",
+    description: "",
+    amount: 0,
+    currency: "EUR" as Currency,
+    type: "expense" as TransactionType,
+    categoryId: expenseCategory?.id || "",
+    fromAccountId: primaryAccount?.id || "",
+    toAccountId: "",
+    ownerUserId: "usr_chufi",
+    notes: "",
+    ...overrides
+  };
+}
+
+function toDraft(transaction: Transaction): TransactionDraft {
+  return {
+    date: transaction.date,
+    description: transaction.description,
+    amount: transaction.amount,
+    currency: transaction.currency,
+    type: transaction.type,
+    categoryId: transaction.categoryId || "",
+    fromAccountId: transaction.fromAccountId || "",
+    toAccountId: transaction.toAccountId || "",
+    ownerUserId: transaction.ownerUserId || "usr_chufi",
+    notes: transaction.notes || ""
+  };
+}
+
+function formatMoney(amount: number, currency = "EUR") {
+  return `${amount.toLocaleString("es-ES", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })} ${currency}`;
+}
+
+function formatTransactionAmount(transaction: Transaction) {
+  const sign = transaction.type === "income" ? "+" : "-";
+  return `${sign}${formatMoney(transaction.amount, transaction.currency)}`;
+}
+
+function getTransactionStatus(transaction: Transaction) {
+  return transaction.notes?.trim() ? "Conciliado" : "Revisar";
+}
 
 export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [form, setForm] = useState(defaultForm);
+  const [summary, setSummary] = useState<TransactionsWorkspaceSummary | null>(
+    null
+  );
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [form, setForm] = useState<TransactionDraft>(
+    createTransactionDraft([], [])
+  );
   const [editingTransactionId, setEditingTransactionId] = useState("");
-  const [editForm, setEditForm] = useState(defaultForm);
+  const [editForm, setEditForm] = useState<TransactionDraft>(
+    createTransactionDraft([], [])
+  );
   const [year, setYear] = useState("2026");
   const [month, setMonth] = useState("");
   const [type, setType] = useState<TransactionType | "">("");
   const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [accountId, setAccountId] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
   const [pastedImportText, setPastedImportText] = useState("");
   const [activeImportSource, setActiveImportSource] = useState<
@@ -44,6 +107,27 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
     useState<TransactionImportPreview | null>(null);
   const [importExecution, setImportExecution] =
     useState<TransactionImportExecutionResult | null>(null);
+
+  const categoryMap = useMemo(
+    () => new Map(categories.map((category) => [category.id, category.name])),
+    [categories]
+  );
+  const accountMap = useMemo(
+    () => new Map(accounts.map((account) => [account.id, account.name])),
+    [accounts]
+  );
+
+  const activeFilters = useMemo(
+    () => ({
+      year: Number(year),
+      month: month || undefined,
+      type,
+      search: search.trim() || undefined,
+      categoryId: categoryId || undefined,
+      accountId: accountId || undefined
+    }),
+    [accountId, categoryId, month, search, type, year]
+  );
 
   async function readImportPayload(file: File) {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -84,27 +168,49 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
   }
 
   const reload = () =>
-    api
-      .transactions(workspaceId, {
-        year: Number(year),
-        month: month || undefined,
-        type
-      })
-      .then(setTransactions);
+    Promise.all([
+      api.transactions(workspaceId, activeFilters),
+      api.transactionsSummary(workspaceId, activeFilters),
+      api.accounts(workspaceId),
+      api.categories(workspaceId)
+    ]).then(([nextTransactions, nextSummary, nextAccounts, nextCategories]) => {
+      setTransactions(nextTransactions);
+      setSummary(nextSummary);
+      setAccounts(nextAccounts);
+      setCategories(nextCategories);
+
+      setForm((current) =>
+        current.categoryId || current.fromAccountId
+          ? current
+          : createTransactionDraft(nextAccounts, nextCategories)
+      );
+
+      if (editingTransactionId) {
+        const selected = nextTransactions.find(
+          (transaction) => transaction.id === editingTransactionId
+        );
+
+        if (selected) {
+          setEditForm(toDraft(selected));
+        } else {
+          setEditingTransactionId("");
+          setEditForm(createTransactionDraft(nextAccounts, nextCategories));
+        }
+      }
+    });
 
   useEffect(() => {
     reload();
-  }, [workspaceId, year, month, type]);
+  }, [workspaceId, activeFilters]);
 
-  const visibleTransactions = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) {
-      return transactions;
+  useEffect(() => {
+    if (!transactions.length || editingTransactionId) {
+      return;
     }
-    return transactions.filter((transaction) =>
-      transaction.description.toLowerCase().includes(term)
-    );
-  }, [search, transactions]);
+
+    setEditingTransactionId(transactions[0].id);
+    setEditForm(toDraft(transactions[0]));
+  }, [transactions, editingTransactionId]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -112,17 +218,15 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
       ...form,
       workspaceId
     });
-    setForm(defaultForm);
-    reload();
+    setForm(createTransactionDraft(accounts, categories));
+    await reload();
   }
 
   async function onUpdateTransaction(event: FormEvent) {
     event.preventDefault();
     if (!editingTransactionId) return;
     await api.updateTransaction(workspaceId, editingTransactionId, editForm);
-    setEditingTransactionId("");
-    setEditForm(defaultForm);
-    reload();
+    await reload();
   }
 
   async function onImportPreview(event: FormEvent, source: "file" | "pasted") {
@@ -161,107 +265,129 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
     }
   }
 
+  const selectedTransaction = transactions.find(
+    (transaction) => transaction.id === editingTransactionId
+  );
+
+  const summaryCards = summary
+    ? [
+        {
+          label: "Filas visibles",
+          value: String(summary.totals.visibleCount),
+          detail: "Movimientos bajo el filtro activo"
+        },
+        {
+          label: "Entradas",
+          value: formatMoney(summary.totals.inflowTotal),
+          detail: `${summary.totals.incomeCount} ingresos`
+        },
+        {
+          label: "Salidas",
+          value: formatMoney(summary.totals.outflowTotal),
+          detail: `${summary.totals.expenseCount + summary.totals.transferCount} impactos de salida`,
+          tone: "negative" as const
+        },
+        {
+          label: "Pendientes",
+          value: String(summary.totals.needsReviewCount),
+          detail: "Movimientos sin nota operativa"
+        }
+      ]
+    : [];
+
   return (
     <div className="page-stack">
-      <SectionCard
-        title="Nuevo movimiento"
-        subtitle="Alta rápida de ingresos, gastos o transferencias"
+      <PageIntro
+        eyebrow="Movimientos"
+        title="Mesa operativa de revisión y corrección"
+        description="Una sola superficie para revisar contexto, corregir movimientos, importar lotes y seguir el libro diario del workspace activo."
+        actions={<div className="pill-static">Contexto {month || year}</div>}
       >
-        <form className="form-grid" onSubmit={onSubmit}>
+        <div className="inline-meta-list">
+          <span>
+            {summary?.totals.visibleCount || transactions.length} filas visibles
+          </span>
+          <span>Importación CSV/XLSX y pegado directo en la misma mesa</span>
+          <span>Filtros persistentes por periodo, cuenta y categoría</span>
+        </div>
+      </PageIntro>
+
+      <SectionCard
+        title="Control de revisión"
+        subtitle="KPIs operativos y filtros del contexto activo"
+      >
+        <MetricGrid>
+          {summaryCards.map((item) => (
+            <MetricCard
+              key={item.label}
+              label={item.label}
+              value={item.value}
+              detail={item.detail}
+              tone={item.tone}
+            />
+          ))}
+        </MetricGrid>
+
+        <div className="transactions-filter-grid">
           <input
-            value={form.date}
-            onChange={(event) => setForm({ ...form, date: event.target.value })}
-          />
-          <input
-            placeholder="Descripción"
-            value={form.description}
-            onChange={(event) =>
-              setForm({ ...form, description: event.target.value })
-            }
-          />
-          <input
-            type="number"
-            placeholder="Importe"
-            value={form.amount}
-            onChange={(event) =>
-              setForm({ ...form, amount: Number(event.target.value) })
-            }
+            value={search}
+            placeholder="Buscar por descripción o nota"
+            onChange={(event) => setSearch(event.target.value)}
           />
           <select
-            value={form.type}
+            value={year}
+            onChange={(event) => setYear(event.target.value)}
+          >
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
+          <input
+            value={month}
+            placeholder="Mes (YYYY-MM)"
+            onChange={(event) => setMonth(event.target.value)}
+          />
+          <select
+            value={type}
             onChange={(event) =>
-              setForm({
-                ...form,
-                type: event.target.value as Transaction["type"]
-              })
+              setType(event.target.value as TransactionType | "")
             }
           >
+            <option value="">Todos los tipos</option>
             <option value="expense">Gasto</option>
             <option value="income">Ingreso</option>
             <option value="transfer">Transferencia</option>
+            <option value="adjustment">Ajuste</option>
+            <option value="saving_contribution">Aporte</option>
           </select>
-          <button type="submit" className="primary-button">
-            Guardar movimiento
-          </button>
-        </form>
-      </SectionCard>
-
-      <SectionCard
-        title="Editar movimiento"
-        subtitle="Ajuste operativo de registros existentes"
-      >
-        <form className="form-grid" onSubmit={onUpdateTransaction}>
-          <input
-            value={editForm.date}
-            onChange={(event) =>
-              setEditForm({ ...editForm, date: event.target.value })
-            }
-            disabled={!editingTransactionId}
-          />
-          <input
-            placeholder="Descripción"
-            value={editForm.description}
-            onChange={(event) =>
-              setEditForm({ ...editForm, description: event.target.value })
-            }
-            disabled={!editingTransactionId}
-          />
-          <input
-            type="number"
-            placeholder="Importe"
-            value={editForm.amount}
-            onChange={(event) =>
-              setEditForm({ ...editForm, amount: Number(event.target.value) })
-            }
-            disabled={!editingTransactionId}
-          />
           <select
-            value={editForm.type}
-            onChange={(event) =>
-              setEditForm({
-                ...editForm,
-                type: event.target.value as Transaction["type"]
-              })
-            }
-            disabled={!editingTransactionId}
+            value={accountId}
+            onChange={(event) => setAccountId(event.target.value)}
           >
-            <option value="expense">Gasto</option>
-            <option value="income">Ingreso</option>
-            <option value="transfer">Transferencia</option>
+            <option value="">Todas las cuentas</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
           </select>
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={!editingTransactionId}
+          <select
+            value={categoryId}
+            onChange={(event) => setCategoryId(event.target.value)}
           >
-            Guardar cambios
-          </button>
-        </form>
+            <option value="">Todas las categorías</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </SectionCard>
 
       <SectionCard
-        title="Preview de importación"
-        subtitle="Preview e importación real de CSV/XLSX o tabla pegada"
+        title="Importación operativa"
+        subtitle="Preview e importación real sin salir del contexto de revisión"
       >
         <form
           className="form-grid"
@@ -295,7 +421,7 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
         {importMessage ? <div className="row-meta">{importMessage}</div> : null}
 
         {importPreview ? (
-          <div className="list-stack">
+          <div className="transactions-import-grid">
             <div className="row-card">
               <div>
                 <strong>{importPreview.filename}</strong>
@@ -337,14 +463,16 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
               </div>
               <div className="row-value">{importPreview.errors.length}</div>
             </div>
-            {importPreview.errors.map((error) => (
-              <div
-                key={`${error.rowNumber}-${error.message}`}
-                className="row-meta"
-              >
-                Fila {error.rowNumber}: {error.message}
-              </div>
-            ))}
+            <div className="transactions-import-errors">
+              {importPreview.errors.map((error) => (
+                <div
+                  key={`${error.rowNumber}-${error.message}`}
+                  className="row-meta"
+                >
+                  Fila {error.rowNumber}: {error.message}
+                </div>
+              ))}
+            </div>
             <button
               type="button"
               className="primary-button"
@@ -391,87 +519,320 @@ export function TransactionsPage({ workspaceId }: { workspaceId: string }) {
       </SectionCard>
 
       <SectionCard
-        title="Libro de movimientos"
-        subtitle="Vista consolidada por workspace"
+        title="Mesa de movimientos"
+        subtitle="Revisión densa, selección rápida y corrección con contexto completo"
       >
-        <div className="filter-grid">
-          <input
-            value={search}
-            placeholder="Buscar por descripción"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <select
-            value={year}
-            onChange={(event) => setYear(event.target.value)}
-          >
-            <option value="2026">2026</option>
-            <option value="2025">2025</option>
-            <option value="2024">2024</option>
-          </select>
-          <input
-            value={month}
-            placeholder="Mes (YYYY-MM)"
-            onChange={(event) => setMonth(event.target.value)}
-          />
-          <select
-            value={type}
-            onChange={(event) =>
-              setType(event.target.value as TransactionType | "")
-            }
-          >
-            <option value="">Todos los tipos</option>
-            <option value="expense">Gasto</option>
-            <option value="income">Ingreso</option>
-            <option value="transfer">Transferencia</option>
-            <option value="adjustment">Ajuste</option>
-            <option value="saving_contribution">Aporte</option>
-          </select>
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Fecha</th>
-                <th>Descripción</th>
-                <th>Tipo</th>
-                <th>Importe</th>
-                <th>Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleTransactions.map((transaction) => (
-                <tr key={transaction.id}>
-                  <td>{transaction.date}</td>
-                  <td>{transaction.description}</td>
-                  <td>{transaction.type}</td>
-                  <td>{transaction.amount.toLocaleString("es-ES")}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="pill-button"
-                      onClick={() => {
-                        setEditingTransactionId(transaction.id);
-                        setEditForm({
-                          date: transaction.date,
-                          description: transaction.description,
-                          amount: transaction.amount,
-                          currency: transaction.currency,
-                          type: transaction.type,
-                          categoryId: transaction.categoryId || "cat_housing",
-                          fromAccountId: transaction.fromAccountId || "",
-                          toAccountId: transaction.toAccountId || "",
-                          ownerUserId: transaction.ownerUserId || "usr_chufi",
-                          notes: transaction.notes || ""
-                        });
-                      }}
-                    >
-                      Editar
-                    </button>
-                  </td>
+        <div className="transactions-workspace-layout">
+          <div className="table-wrap">
+            <table className="transactions-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Movimiento</th>
+                  <th>Contexto</th>
+                  <th>Estado</th>
+                  <th>Importe</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {transactions.map((transaction) => (
+                  <tr
+                    key={transaction.id}
+                    className={
+                      transaction.id === editingTransactionId
+                        ? "transaction-row selected"
+                        : "transaction-row"
+                    }
+                    onClick={() => {
+                      setEditingTransactionId(transaction.id);
+                      setEditForm(toDraft(transaction));
+                    }}
+                  >
+                    <td>{transaction.date}</td>
+                    <td>
+                      <div className="transaction-main-cell">
+                        <strong>{transaction.description}</strong>
+                        <div className="row-meta">
+                          {transaction.type} · propietario{" "}
+                          {transaction.ownerUserId || "sin asignar"}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="transaction-main-cell">
+                        <strong>
+                          {categoryMap.get(transaction.categoryId || "") ||
+                            "Sin categoría"}
+                        </strong>
+                        <div className="row-meta">
+                          {accountMap.get(transaction.fromAccountId || "") ||
+                            "Sin cuenta origen"}{" "}
+                          →{" "}
+                          {accountMap.get(transaction.toAccountId || "") ||
+                            "Sin cuenta destino"}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        className={`status-chip ${
+                          getTransactionStatus(transaction) === "Conciliado"
+                            ? "ready"
+                            : "not-ready"
+                        }`}
+                      >
+                        {getTransactionStatus(transaction)}
+                      </span>
+                    </td>
+                    <td className="transaction-amount-cell">
+                      {formatTransactionAmount(transaction)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="transactions-side-stack">
+            <SectionCard
+              title="Editar movimiento"
+              subtitle={
+                selectedTransaction
+                  ? `Ajuste operativo de ${selectedTransaction.description}`
+                  : "Selecciona una fila para revisar"
+              }
+            >
+              {selectedTransaction ? (
+                <form
+                  className="transactions-detail-form"
+                  onSubmit={onUpdateTransaction}
+                >
+                  <input
+                    value={editForm.date}
+                    onChange={(event) =>
+                      setEditForm({ ...editForm, date: event.target.value })
+                    }
+                  />
+                  <input
+                    placeholder="Descripción"
+                    value={editForm.description}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        description: event.target.value
+                      })
+                    }
+                  />
+                  <input
+                    type="number"
+                    placeholder="Importe"
+                    value={editForm.amount}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        amount: Number(event.target.value)
+                      })
+                    }
+                  />
+                  <select
+                    value={editForm.currency}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        currency: event.target.value as Currency
+                      })
+                    }
+                  >
+                    <option value="EUR">EUR</option>
+                    <option value="USD">USD</option>
+                    <option value="ARS">ARS</option>
+                  </select>
+                  <select
+                    value={editForm.type}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        type: event.target.value as TransactionType
+                      })
+                    }
+                  >
+                    <option value="expense">Gasto</option>
+                    <option value="income">Ingreso</option>
+                    <option value="transfer">Transferencia</option>
+                    <option value="adjustment">Ajuste</option>
+                    <option value="saving_contribution">Aporte</option>
+                  </select>
+                  <select
+                    value={editForm.categoryId}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        categoryId: event.target.value
+                      })
+                    }
+                  >
+                    <option value="">Sin categoría</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={editForm.fromAccountId}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        fromAccountId: event.target.value
+                      })
+                    }
+                  >
+                    <option value="">Sin cuenta origen</option>
+                    {accounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={editForm.toAccountId}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        toAccountId: event.target.value
+                      })
+                    }
+                  >
+                    <option value="">Sin cuenta destino</option>
+                    {accounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    placeholder="Owner user id"
+                    value={editForm.ownerUserId}
+                    onChange={(event) =>
+                      setEditForm({
+                        ...editForm,
+                        ownerUserId: event.target.value
+                      })
+                    }
+                  />
+                  <textarea
+                    className="code-area transactions-notes-area"
+                    placeholder="Nota operativa / motivo de corrección"
+                    value={editForm.notes}
+                    onChange={(event) =>
+                      setEditForm({ ...editForm, notes: event.target.value })
+                    }
+                  />
+                  <button type="submit" className="primary-button">
+                    Guardar corrección
+                  </button>
+                </form>
+              ) : (
+                <div className="empty-note">
+                  No hay un movimiento seleccionado para editar.
+                </div>
+              )}
+            </SectionCard>
+
+            <SectionCard
+              title="Nuevo movimiento"
+              subtitle="Alta rápida sin salir de la mesa operativa"
+            >
+              <form className="transactions-detail-form" onSubmit={onSubmit}>
+                <input
+                  value={form.date}
+                  onChange={(event) =>
+                    setForm({ ...form, date: event.target.value })
+                  }
+                />
+                <input
+                  placeholder="Descripción"
+                  value={form.description}
+                  onChange={(event) =>
+                    setForm({ ...form, description: event.target.value })
+                  }
+                />
+                <input
+                  type="number"
+                  placeholder="Importe"
+                  value={form.amount}
+                  onChange={(event) =>
+                    setForm({ ...form, amount: Number(event.target.value) })
+                  }
+                />
+                <select
+                  value={form.type}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      type: event.target.value as TransactionType
+                    })
+                  }
+                >
+                  <option value="expense">Gasto</option>
+                  <option value="income">Ingreso</option>
+                  <option value="transfer">Transferencia</option>
+                  <option value="adjustment">Ajuste</option>
+                  <option value="saving_contribution">Aporte</option>
+                </select>
+                <select
+                  value={form.categoryId}
+                  onChange={(event) =>
+                    setForm({ ...form, categoryId: event.target.value })
+                  }
+                >
+                  <option value="">Sin categoría</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={form.fromAccountId}
+                  onChange={(event) =>
+                    setForm({ ...form, fromAccountId: event.target.value })
+                  }
+                >
+                  <option value="">Sin cuenta origen</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={form.toAccountId}
+                  onChange={(event) =>
+                    setForm({ ...form, toAccountId: event.target.value })
+                  }
+                >
+                  <option value="">Sin cuenta destino</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </select>
+                <textarea
+                  className="code-area transactions-notes-area"
+                  placeholder="Nota operativa"
+                  value={form.notes}
+                  onChange={(event) =>
+                    setForm({ ...form, notes: event.target.value })
+                  }
+                />
+                <button type="submit" className="primary-button">
+                  Guardar movimiento
+                </button>
+              </form>
+            </SectionCard>
+          </div>
         </div>
       </SectionCard>
     </div>

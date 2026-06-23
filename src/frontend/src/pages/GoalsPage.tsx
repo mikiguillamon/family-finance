@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Goal, GoalContribution } from "@family-finance/domain";
 import { api } from "../app/api";
-import { SectionCard } from "../components/Ui";
+import { PageIntro, SectionCard } from "../components/Ui";
 
 const emptyGoal = {
   name: "",
@@ -63,6 +63,18 @@ export function GoalsPage({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="page-stack">
+      <PageIntro
+        eyebrow="Patrimonio"
+        title="Ahorro, metas y progreso acumulado"
+        description="Visión emocional del avance financiero del grupo con foco en objetivo, constancia y patrimonio líquido."
+        actions={<div className="pill-static">{goals.length} metas</div>}
+      >
+        <div className="inline-meta-list">
+          <span>{contributions.length} aportes registrados</span>
+          <span>{euroGoals.length} metas en EUR</span>
+        </div>
+      </PageIntro>
+
       <SectionCard
         title="Progreso por meta"
         subtitle="Cards visuales y distribución mensual"

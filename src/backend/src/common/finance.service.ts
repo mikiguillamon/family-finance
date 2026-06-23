@@ -5,11 +5,17 @@ import {
   NotFoundException
 } from "@nestjs/common";
 import {
+  Account,
+  AccountAdjustment,
+  AccountBalanceSnapshot,
+  AccountLedgerEntry,
+  AccountLedgerView,
   AnnualReport,
   Budget,
   Category,
   Currency,
   DashboardSummary,
+  ExecutiveHomeSummary,
   FinanceRepository,
   GoogleSheetsBootstrapResult,
   Goal,
@@ -19,12 +25,15 @@ import {
   RecurringRule,
   RecurringRuleExecutionResult,
   SessionPayload,
+  TreasuryAccountSummary,
+  TreasurySummary,
   Transaction,
   TransactionImportExecutionResult,
   TransactionFilter,
   TransactionImportCandidate,
   TransactionImportError,
   TransactionImportPreview,
+  TransactionsWorkspaceSummary,
   TransactionType,
   Workspace,
   WorkspaceBackupReview,
@@ -33,7 +42,8 @@ import {
 import {
   buildAnnualReport,
   buildDashboardSummary,
-  buildMonthlyReport
+  buildMonthlyReport,
+  formatAmount
 } from "./analytics";
 import { env } from "../config/env";
 import {
@@ -54,6 +64,8 @@ interface TransactionImportRequest {
   pastedText?: string;
 }
 
+const multiSpaceDelimiter = "__MULTISPACE__";
+
 const transactionTypeSet = new Set<TransactionType>([
   "income",
   "expense",
@@ -67,6 +79,7 @@ const categoryKindSet = new Set<Category["kind"]>([
   "transfer",
   "system"
 ]);
+const defaultTreasuryMonth = new Date().toISOString().slice(0, 7);
 
 const headerAliases: Record<string, keyof TransactionImportCandidate> = {
   amount: "amount",
@@ -121,7 +134,43 @@ function normalizeDate(value: string) {
   return `${year}-${month}-${day}`;
 }
 
+function normalizeAmount(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return Number.NaN;
+
+  const compact = trimmed.replace(/[^\d,.-]/g, "");
+  const commaCount = (compact.match(/,/g) || []).length;
+  const dotCount = (compact.match(/\./g) || []).length;
+
+  let sanitized = compact;
+
+  if (commaCount > 0 && dotCount > 0) {
+    const lastComma = compact.lastIndexOf(",");
+    const lastDot = compact.lastIndexOf(".");
+
+    if (lastDot > lastComma) {
+      sanitized = compact.replace(/,/g, "");
+    } else {
+      sanitized = compact.replace(/\./g, "").replace(",", ".");
+    }
+  } else if (commaCount > 0) {
+    sanitized =
+      commaCount > 1 ? compact.replace(/,/g, "") : compact.replace(",", ".");
+  } else if (dotCount > 1) {
+    sanitized = compact.replace(/\./g, "");
+  }
+
+  return Number(sanitized);
+}
+
 function parseDelimitedLine(line: string, delimiter: string) {
+  if (delimiter === multiSpaceDelimiter) {
+    return line
+      .split(/\s{2,}/)
+      .map((cell) => cell.trim())
+      .filter((cell) => cell.length > 0);
+  }
+
   const cells: string[] = [];
   let current = "";
   let inQuotes = false;
@@ -156,7 +205,79 @@ function detectDelimiter(lines: string[]) {
   if (lines.some((line) => line.includes("\t"))) {
     return "\t";
   }
+  if (lines.some((line) => /\s{2,}/.test(line))) {
+    return multiSpaceDelimiter;
+  }
   return ",";
+}
+
+function normalizeTransactionType(value: string) {
+  const normalized = normalizeHeader(value);
+
+  if (
+    ["transfer", "transferencia", "traspaso", "traspasos"].includes(normalized)
+  ) {
+    return "transfer" as TransactionType;
+  }
+
+  if (
+    ["income", "ingreso", "ingresos", "nomina", "sueldo", "salary"].includes(
+      normalized
+    )
+  ) {
+    return "income" as TransactionType;
+  }
+
+  if (
+    [
+      "expense",
+      "gasto",
+      "gastos",
+      "compra",
+      "compras",
+      "weekly",
+      "viajes",
+      "vivienda",
+      "coche"
+    ].includes(normalized)
+  ) {
+    return "expense" as TransactionType;
+  }
+
+  if (normalized === "savingcontribution" || normalized === "ahorro") {
+    return "saving_contribution" as TransactionType;
+  }
+
+  if (normalized === "adjustment" || normalized === "ajuste") {
+    return "adjustment" as TransactionType;
+  }
+
+  return value as TransactionType;
+}
+
+function normalizeMonth(value?: string) {
+  if (!value) return defaultTreasuryMonth;
+  return /^\d{4}-\d{2}$/.test(value) ? value : "";
+}
+
+function sortLedgerEntries(
+  left: { date: string; kind: AccountLedgerEntry["kind"] },
+  right: { date: string; kind: AccountLedgerEntry["kind"] }
+) {
+  const leftDate = normalizeDate(left.date);
+  const rightDate = normalizeDate(right.date);
+
+  if (leftDate !== rightDate) {
+    return leftDate.localeCompare(rightDate);
+  }
+
+  const order: Record<AccountLedgerEntry["kind"], number> = {
+    opening_balance: 0,
+    transaction: 1,
+    adjustment: 2
+  };
+
+  return order[left.kind] - order[right.kind];
 }
 
 @Injectable()
@@ -220,8 +341,218 @@ export class FinanceService {
     return buildDashboardSummary(workspace, data, currency, year);
   }
 
+  async getExecutiveHomeSummary(
+    workspaceId: string,
+    currency: Currency,
+    year: number,
+    month: string
+  ): Promise<ExecutiveHomeSummary> {
+    const selectedMonth = normalizeMonth(month);
+    if (!selectedMonth) {
+      throw new BadRequestException("Mes de inicio invalido");
+    }
+
+    const data = await this.repository.getWorkspaceData(workspaceId);
+    const workspace = data.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) {
+      throw new NotFoundException("Workspace no encontrado");
+    }
+
+    const treasury = await this.getTreasurySummary(workspaceId, selectedMonth);
+    const dashboard = buildDashboardSummary(workspace, data, currency, year);
+    const monthlyReport = buildMonthlyReport(
+      workspaceId,
+      selectedMonth,
+      data.transactions,
+      data.budgets,
+      data.categories
+    );
+
+    const recentMonths = dashboard.monthly.slice(
+      Math.max(0, dashboard.monthly.length - 3)
+    );
+    const recentAverageExpense =
+      recentMonths.reduce((total, item) => total + item.expense, 0) /
+      Math.max(recentMonths.length, 1);
+    const runwayMonths =
+      recentAverageExpense > 0
+        ? Number(
+            (treasury.totals.currentBalance / recentAverageExpense).toFixed(1)
+          )
+        : null;
+
+    const liquidityByAccount = treasury.accounts
+      .filter((item) => item.account.currency === currency)
+      .map((item) => ({
+        accountId: item.account.id,
+        accountName: item.account.name,
+        currency: item.account.currency,
+        amount: item.calculatedBalance,
+        liquidityType: item.account.liquidityType,
+        sharePercent:
+          treasury.totals.currentBalance > 0
+            ? Math.round(
+                (item.calculatedBalance / treasury.totals.currentBalance) * 100
+              )
+            : 0
+      }));
+
+    const alerts = [
+      ...treasury.alerts.map((alert) => ({
+        severity: alert.severity,
+        title:
+          alert.severity === "warning"
+            ? "Caja bajo presión"
+            : "Seguimiento de tesorería",
+        message: alert.message,
+        route: "/tesoreria" as const
+      })),
+      ...monthlyReport.budgets
+        .filter(
+          (budget) => budget.actual > budget.planned && budget.planned > 0
+        )
+        .slice(0, 2)
+        .map((budget) => ({
+          severity: "warning" as const,
+          title: "Presupuesto desviado",
+          message: `${budget.category} ya supera lo planificado para ${selectedMonth}.`,
+          route: "/planificacion" as const
+        }))
+    ];
+
+    const goals = data.goals
+      .filter(
+        (goal) => goal.workspaceId === workspaceId && goal.status === "active"
+      )
+      .slice(0, 3)
+      .map((goal) => ({
+        id: goal.id,
+        name: goal.name,
+        currentAmount: goal.currentAmount,
+        targetAmount: goal.targetAmount,
+        progressPercent: Math.min(
+          100,
+          Math.round(
+            (goal.currentAmount / Math.max(goal.targetAmount, 1)) * 100
+          )
+        ),
+        monthlyContributionTarget: goal.monthlyContributionTarget,
+        etaLabel: this.getGoalEtaLabel(goal),
+        currency: goal.currency
+      }));
+
+    const insight =
+      treasury.totals.monthDelta >= 0
+        ? {
+            title: "Mes contenido",
+            body: `El flujo neto de ${selectedMonth} sigue en positivo y deja margen para reforzar metas o caja preventiva.`
+          }
+        : {
+            title: "Mes con tensión",
+            body: `Las salidas del periodo ya superan las entradas. Prioriza revisar Tesorería y Planificación antes de cerrar el mes.`
+          };
+
+    return {
+      workspace,
+      activeCurrency: currency,
+      availableCurrencies: dashboard.availableCurrencies,
+      year,
+      month: selectedMonth,
+      heroMetrics: [
+        {
+          label: "Patrimonio líquido",
+          value: formatAmount(treasury.totals.currentBalance, currency),
+          detail: "Caja calculada disponible hoy",
+          tone: treasury.totals.currentBalance >= 0 ? "positive" : "negative"
+        },
+        {
+          label: "Variación del mes",
+          value: formatAmount(treasury.totals.monthDelta, currency),
+          detail: selectedMonth,
+          tone: treasury.totals.monthDelta >= 0 ? "positive" : "negative"
+        },
+        {
+          label: "Runway estimado",
+          value: runwayMonths === null ? "N/D" : `${runwayMonths} meses`,
+          detail: "Caja actual / gasto medio reciente"
+        },
+        {
+          label: "Flujo neto",
+          value: formatAmount(monthlyReport.saving, currency),
+          detail: "Ingresos menos gastos del periodo",
+          tone: monthlyReport.saving >= 0 ? "positive" : "negative"
+        }
+      ],
+      liquidityByAccount,
+      monthlyCashTrend: dashboard.monthly.map((item) => ({
+        month: item.month,
+        income: item.income,
+        expense: item.expense,
+        net: item.saving
+      })),
+      alerts,
+      goals,
+      insight,
+      runwayMonths
+    };
+  }
+
   listTransactions(filter: TransactionFilter): Promise<Transaction[]> {
     return this.repository.listTransactions(filter);
+  }
+
+  async getTransactionsWorkspaceSummary(
+    filter: TransactionFilter
+  ): Promise<TransactionsWorkspaceSummary> {
+    const transactions = await this.repository.listTransactions(filter);
+
+    const totals = transactions.reduce(
+      (aggregate, transaction) => {
+        aggregate.visibleCount += 1;
+
+        if (transaction.type === "income") {
+          aggregate.incomeCount += 1;
+          aggregate.inflowTotal += transaction.amount;
+        } else if (transaction.type === "expense") {
+          aggregate.expenseCount += 1;
+          aggregate.outflowTotal += transaction.amount;
+        } else if (transaction.type === "transfer") {
+          aggregate.transferCount += 1;
+          aggregate.outflowTotal += transaction.amount;
+        }
+
+        if (!transaction.notes?.trim()) {
+          aggregate.needsReviewCount += 1;
+        }
+
+        return aggregate;
+      },
+      {
+        visibleCount: 0,
+        incomeCount: 0,
+        expenseCount: 0,
+        transferCount: 0,
+        inflowTotal: 0,
+        outflowTotal: 0,
+        netTotal: 0,
+        needsReviewCount: 0
+      }
+    );
+
+    totals.netTotal = totals.inflowTotal - totals.outflowTotal;
+
+    return {
+      workspaceId: filter.workspaceId,
+      appliedFilters: {
+        year: filter.year,
+        month: filter.month,
+        categoryId: filter.categoryId,
+        accountId: filter.accountId,
+        search: filter.search,
+        type: filter.type
+      },
+      totals
+    };
   }
 
   createTransaction(
@@ -266,6 +597,232 @@ export class FinanceService {
     patch: Record<string, unknown>
   ) {
     return this.repository.updateAccount(workspaceId, accountId, patch);
+  }
+
+  async updateAccountOpeningBalance(
+    workspaceId: string,
+    accountId: string,
+    openingBalance: number,
+    openingBalanceDate: string
+  ) {
+    if (
+      !Number.isFinite(openingBalance) ||
+      !normalizeDate(openingBalanceDate)
+    ) {
+      throw new BadRequestException("Saldo inicial invalido");
+    }
+
+    return this.repository.updateAccount(workspaceId, accountId, {
+      openingBalance,
+      openingBalanceDate: normalizeDate(openingBalanceDate)
+    });
+  }
+
+  listAccountAdjustments(workspaceId: string, accountId: string) {
+    return this.repository.listAccountAdjustments(workspaceId, accountId);
+  }
+
+  async createAccountAdjustment(
+    input: Omit<AccountAdjustment, "id" | "createdAt">
+  ) {
+    if (
+      !input.workspaceId ||
+      !input.accountId ||
+      !Number.isFinite(input.amount) ||
+      !normalizeDate(input.date) ||
+      !input.reason.trim()
+    ) {
+      throw new BadRequestException("Ajuste de cuenta invalido");
+    }
+
+    return this.repository.createAccountAdjustment({
+      ...input,
+      date: normalizeDate(input.date),
+      reason: input.reason.trim(),
+      notes: input.notes?.trim() || ""
+    });
+  }
+
+  async getAccountBalanceSnapshot(
+    workspaceId: string,
+    accountId: string
+  ): Promise<AccountBalanceSnapshot> {
+    const data = await this.repository.getWorkspaceData(workspaceId);
+    const account = this.getAccountOrThrow(data.accounts, accountId);
+    const calculation = this.buildAccountCalculation(data, account);
+
+    return {
+      workspaceId,
+      accountId,
+      openingBalance: calculation.openingBalance,
+      openingBalanceDate: calculation.openingBalanceDate,
+      trackedTransactionDelta: calculation.trackedTransactionDelta,
+      adjustmentDelta: calculation.adjustmentDelta,
+      calculatedBalance: calculation.calculatedBalance,
+      adjustments: calculation.adjustments
+    };
+  }
+
+  async getTreasurySummary(
+    workspaceId: string,
+    month?: string
+  ): Promise<TreasurySummary> {
+    const selectedMonth = normalizeMonth(month);
+    if (!selectedMonth) {
+      throw new BadRequestException("Mes de tesoreria invalido");
+    }
+
+    const data = await this.repository.getWorkspaceData(workspaceId);
+    const workspace = data.workspaces.find((item) => item.id === workspaceId);
+    if (!workspace) {
+      throw new NotFoundException("Workspace no encontrado");
+    }
+
+    const accounts = data.accounts
+      .filter((account) => account.workspaceId === workspaceId)
+      .map((account) => {
+        const calculation = this.buildAccountCalculation(
+          data,
+          account,
+          selectedMonth
+        );
+
+        return {
+          account,
+          calculatedBalance: calculation.calculatedBalance,
+          monthInflow: calculation.monthInflow,
+          monthOutflow: calculation.monthOutflow,
+          monthDelta: calculation.monthDelta,
+          adjustmentDelta: calculation.adjustmentDelta,
+          trackedTransactionDelta: calculation.trackedTransactionDelta
+        } satisfies TreasuryAccountSummary;
+      })
+      .sort((left, right) => right.calculatedBalance - left.calculatedBalance);
+
+    const totals = accounts.reduce(
+      (aggregate, item) => {
+        if (item.account.currency !== workspace.baseCurrency) {
+          return aggregate;
+        }
+
+        aggregate.openingBalance += item.account.openingBalance;
+        aggregate.currentBalance += item.calculatedBalance;
+        aggregate.monthInflow += item.monthInflow;
+        aggregate.monthOutflow += item.monthOutflow;
+        aggregate.monthDelta += item.monthDelta;
+        return aggregate;
+      },
+      {
+        openingBalance: 0,
+        currentBalance: 0,
+        monthInflow: 0,
+        monthOutflow: 0,
+        monthDelta: 0
+      }
+    );
+
+    const balancesByCurrency = Array.from(
+      accounts
+        .reduce((buckets, item) => {
+          const current = buckets.get(item.account.currency) || {
+            currency: item.account.currency,
+            amount: 0,
+            accountCount: 0
+          };
+          current.amount += item.calculatedBalance;
+          current.accountCount += 1;
+          buckets.set(item.account.currency, current);
+          return buckets;
+        }, new Map<Currency, { currency: Currency; amount: number; accountCount: number }>())
+        .values()
+    ).sort((left, right) => left.currency.localeCompare(right.currency));
+
+    const alerts = accounts.flatMap((item) => {
+      const entries = [];
+
+      if (item.calculatedBalance < 0) {
+        entries.push({
+          severity: "warning" as const,
+          accountId: item.account.id,
+          message: `${item.account.name} está en negativo y requiere revisión.`
+        });
+      }
+
+      if (item.monthDelta < 0 && Math.abs(item.monthDelta) > item.monthInflow) {
+        entries.push({
+          severity: "info" as const,
+          accountId: item.account.id,
+          message: `${item.account.name} consume más caja este mes de la que recibe.`
+        });
+      }
+
+      return entries;
+    });
+
+    return {
+      workspace,
+      month: selectedMonth,
+      totals,
+      balancesByCurrency,
+      accounts,
+      alerts
+    };
+  }
+
+  async getAccountLedgerView(
+    workspaceId: string,
+    accountId: string,
+    month?: string
+  ): Promise<AccountLedgerView> {
+    const selectedMonth = normalizeMonth(month);
+    if (!selectedMonth) {
+      throw new BadRequestException("Mes de tesoreria invalido");
+    }
+
+    const data = await this.repository.getWorkspaceData(workspaceId);
+    const account = this.getAccountOrThrow(data.accounts, accountId);
+    const calculation = this.buildAccountCalculation(
+      data,
+      account,
+      selectedMonth
+    );
+
+    let runningBalance = calculation.openingBalance;
+    const entries: AccountLedgerEntry[] = [
+      {
+        id: `opening-${account.id}`,
+        date: calculation.openingBalanceDate,
+        kind: "opening_balance",
+        label: "Saldo inicial",
+        amount: calculation.openingBalance,
+        runningBalance,
+        direction: "neutral",
+        notes: `Base operativa fijada para ${account.name}`
+      }
+    ];
+
+    calculation.events.forEach((event) => {
+      runningBalance += event.amount;
+      entries.push({
+        ...event,
+        runningBalance
+      });
+    });
+
+    return {
+      workspaceId,
+      month: selectedMonth,
+      account,
+      openingBalance: calculation.openingBalance,
+      openingBalanceDate: calculation.openingBalanceDate,
+      trackedTransactionDelta: calculation.trackedTransactionDelta,
+      adjustmentDelta: calculation.adjustmentDelta,
+      currentCalculatedBalance: calculation.calculatedBalance,
+      monthInflow: calculation.monthInflow,
+      monthOutflow: calculation.monthOutflow,
+      monthDelta: calculation.monthDelta,
+      entries
+    };
   }
 
   listGoals(workspaceId: string): Promise<Goal[]> {
@@ -468,6 +1025,197 @@ export class FinanceService {
     };
   }
 
+  private getAccountOrThrow(accounts: Account[], accountId: string) {
+    const account = accounts.find((item) => item.id === accountId);
+
+    if (!account) {
+      throw new NotFoundException("Cuenta no encontrada");
+    }
+
+    return account;
+  }
+
+  private getGoalEtaLabel(goal: {
+    currentAmount: number;
+    targetAmount: number;
+    monthlyContributionTarget: number;
+  }) {
+    const remaining = goal.targetAmount - goal.currentAmount;
+    if (remaining <= 0) {
+      return "Meta alcanzada";
+    }
+    if (!goal.monthlyContributionTarget) {
+      return "Sin ritmo definido";
+    }
+    const months = Math.ceil(remaining / goal.monthlyContributionTarget);
+    return months < 12
+      ? `En ~${months} meses`
+      : `En ~${Math.ceil(months / 12)} años`;
+  }
+
+  private getTransactionImpact(transaction: Transaction, account: Account) {
+    if (transaction.currency !== account.currency) {
+      return null;
+    }
+
+    if (transaction.type === "transfer") {
+      if (transaction.fromAccountId === account.id) {
+        return { amount: -transaction.amount, direction: "outflow" as const };
+      }
+      if (transaction.toAccountId === account.id) {
+        return { amount: transaction.amount, direction: "inflow" as const };
+      }
+      return null;
+    }
+
+    if (transaction.type === "income") {
+      if (transaction.toAccountId === account.id) {
+        return { amount: transaction.amount, direction: "inflow" as const };
+      }
+      if (
+        !transaction.toAccountId &&
+        transaction.fromAccountId === account.id
+      ) {
+        return { amount: transaction.amount, direction: "inflow" as const };
+      }
+      return null;
+    }
+
+    if (
+      transaction.type === "expense" ||
+      transaction.type === "saving_contribution" ||
+      transaction.type === "adjustment"
+    ) {
+      if (transaction.fromAccountId === account.id) {
+        return { amount: -transaction.amount, direction: "outflow" as const };
+      }
+      if (
+        !transaction.fromAccountId &&
+        transaction.toAccountId === account.id
+      ) {
+        return { amount: -transaction.amount, direction: "outflow" as const };
+      }
+    }
+
+    return null;
+  }
+
+  private buildAccountCalculation(
+    data: WorkspaceData,
+    account: Account,
+    month = defaultTreasuryMonth
+  ) {
+    const openingBalanceDate = normalizeDate(account.openingBalanceDate);
+    const monthPrefix = normalizeMonth(month);
+    const accountsById = new Map(data.accounts.map((item) => [item.id, item]));
+
+    const events: Array<Omit<AccountLedgerEntry, "runningBalance">> = [];
+    let trackedTransactionDelta = 0;
+    let adjustmentDelta = 0;
+    let monthInflow = 0;
+    let monthOutflow = 0;
+
+    data.transactions
+      .filter(
+        (transaction) =>
+          transaction.workspaceId === account.workspaceId &&
+          normalizeDate(transaction.date) >= openingBalanceDate
+      )
+      .sort((left, right) =>
+        normalizeDate(left.date).localeCompare(normalizeDate(right.date))
+      )
+      .forEach((transaction) => {
+        const impact = this.getTransactionImpact(transaction, account);
+        if (!impact) {
+          return;
+        }
+
+        trackedTransactionDelta += impact.amount;
+
+        if (normalizeDate(transaction.date).startsWith(monthPrefix)) {
+          if (impact.amount >= 0) {
+            monthInflow += impact.amount;
+          } else {
+            monthOutflow += Math.abs(impact.amount);
+          }
+        }
+
+        const counterpartyId =
+          transaction.fromAccountId === account.id
+            ? transaction.toAccountId
+            : transaction.fromAccountId;
+        const counterpartyName = counterpartyId
+          ? accountsById.get(counterpartyId)?.name
+          : undefined;
+
+        events.push({
+          id: transaction.id,
+          date: normalizeDate(transaction.date),
+          kind: "transaction",
+          label: transaction.description,
+          amount: impact.amount,
+          direction: impact.direction,
+          transactionType: transaction.type,
+          counterpartyAccountName: counterpartyName,
+          notes: transaction.notes
+        });
+      });
+
+    const adjustments = data.accountAdjustments
+      .filter(
+        (adjustment) =>
+          adjustment.workspaceId === account.workspaceId &&
+          adjustment.accountId === account.id &&
+          normalizeDate(adjustment.date) >= openingBalanceDate
+      )
+      .sort((left, right) =>
+        normalizeDate(left.date).localeCompare(normalizeDate(right.date))
+      );
+
+    adjustments.forEach((adjustment) => {
+      adjustmentDelta += adjustment.amount;
+
+      if (normalizeDate(adjustment.date).startsWith(monthPrefix)) {
+        if (adjustment.amount >= 0) {
+          monthInflow += adjustment.amount;
+        } else {
+          monthOutflow += Math.abs(adjustment.amount);
+        }
+      }
+
+      events.push({
+        id: adjustment.id,
+        date: normalizeDate(adjustment.date),
+        kind: "adjustment",
+        label: adjustment.reason,
+        amount: adjustment.amount,
+        direction:
+          adjustment.amount > 0
+            ? "inflow"
+            : adjustment.amount < 0
+              ? "outflow"
+              : "neutral",
+        notes: adjustment.notes
+      });
+    });
+
+    events.sort(sortLedgerEntries);
+
+    return {
+      openingBalance: account.openingBalance,
+      openingBalanceDate,
+      trackedTransactionDelta,
+      adjustmentDelta,
+      calculatedBalance:
+        account.openingBalance + trackedTransactionDelta + adjustmentDelta,
+      monthInflow,
+      monthOutflow,
+      monthDelta: monthInflow - monthOutflow,
+      adjustments,
+      events
+    };
+  }
+
   private async parseTransactionImport(
     workspaceId: string,
     input: TransactionImportRequest
@@ -477,9 +1225,23 @@ export class FinanceService {
     const mappedHeaders = headerRow.map(
       (header) => headerAliases[normalizeHeader(String(header))] || null
     );
+    const hasMappedHeaders = mappedHeaders.filter(Boolean).length >= 2;
     const existingTransactions = await this.repository.listTransactions({
       workspaceId
     });
+    const [categories, accounts] = await Promise.all([
+      this.repository.listCategories(workspaceId),
+      this.repository.listAccounts(workspaceId)
+    ]);
+    const categoriesByName = new Map(
+      categories.map((category) => [
+        normalizeHeader(category.name),
+        category.id
+      ])
+    );
+    const accountsByName = new Map(
+      accounts.map((account) => [normalizeHeader(account.name), account.id])
+    );
     const existingKeys = new Set(
       existingTransactions.map((transaction) =>
         [
@@ -495,38 +1257,95 @@ export class FinanceService {
     const duplicates: TransactionImportCandidate[] = [];
     const errors: TransactionImportError[] = [];
 
-    for (const [index, row] of rows.slice(1).entries()) {
-      const rowNumber = index + 2;
+    const dataRows = hasMappedHeaders ? rows.slice(1) : rows;
+
+    for (const [index, row] of dataRows.entries()) {
+      const rowNumber = hasMappedHeaders ? index + 2 : index + 1;
       const candidate: Partial<TransactionImportCandidate> = {};
 
-      mappedHeaders.forEach((mappedHeader, cellIndex) => {
-        if (!mappedHeader) return;
-        const value = String(row[cellIndex] ?? "").trim();
-        if (value === "") return;
+      if (hasMappedHeaders) {
+        mappedHeaders.forEach((mappedHeader, cellIndex) => {
+          if (!mappedHeader) return;
+          const value = String(row[cellIndex] ?? "").trim();
+          if (value === "") return;
 
-        if (mappedHeader === "amount") {
-          candidate.amount = Number(value.replace(",", "."));
-          return;
+          if (mappedHeader === "amount") {
+            candidate.amount = normalizeAmount(value);
+            return;
+          }
+
+          if (mappedHeader === "date") {
+            candidate.date = normalizeDate(value);
+            return;
+          }
+
+          if (mappedHeader === "currency") {
+            candidate.currency =
+              value.toUpperCase() as TransactionImportCandidate["currency"];
+            return;
+          }
+
+          if (mappedHeader === "type") {
+            candidate.type = normalizeTransactionType(value);
+            return;
+          }
+
+          if (mappedHeader === "categoryId") {
+            candidate.categoryId =
+              categoriesByName.get(normalizeHeader(value)) || value;
+            return;
+          }
+
+          if (mappedHeader === "fromAccountId") {
+            candidate.fromAccountId =
+              accountsByName.get(normalizeHeader(value)) || value;
+            return;
+          }
+
+          if (mappedHeader === "toAccountId") {
+            candidate.toAccountId =
+              accountsByName.get(normalizeHeader(value)) || value;
+            return;
+          }
+
+          candidate[mappedHeader] = value as never;
+        });
+      } else {
+        const date = String(row[0] ?? "").trim();
+        const description = String(row[1] ?? "").trim();
+        const amountRaw = String(row[2] ?? "").trim();
+        const typeOrCategory = String(row[3] ?? "").trim();
+        const fromAccount = String(row[4] ?? "").trim();
+        const toAccount = String(row[5] ?? "").trim();
+
+        candidate.date = normalizeDate(date);
+        candidate.description = description;
+        candidate.amount = normalizeAmount(amountRaw);
+        candidate.currency = "EUR";
+        candidate.categoryId =
+          categoriesByName.get(normalizeHeader(typeOrCategory)) || undefined;
+        candidate.fromAccountId =
+          accountsByName.get(normalizeHeader(fromAccount)) || fromAccount;
+        candidate.toAccountId =
+          accountsByName.get(normalizeHeader(toAccount)) || toAccount;
+
+        if (candidate.toAccountId) {
+          candidate.type = "transfer";
+        } else {
+          const inferredType = normalizeTransactionType(typeOrCategory);
+          if (transactionTypeSet.has(inferredType)) {
+            candidate.type = inferredType;
+          } else if (
+            ["nomina", "sueldo", "salary", "ingreso"].some((term) =>
+              normalizeHeader(`${description} ${typeOrCategory}`).includes(term)
+            )
+          ) {
+            candidate.type = "income";
+          } else {
+            candidate.type = "expense";
+          }
         }
-
-        if (mappedHeader === "date") {
-          candidate.date = normalizeDate(value);
-          return;
-        }
-
-        if (mappedHeader === "currency") {
-          candidate.currency =
-            value.toUpperCase() as TransactionImportCandidate["currency"];
-          return;
-        }
-
-        if (mappedHeader === "type") {
-          candidate.type = value as TransactionType;
-          return;
-        }
-
-        candidate[mappedHeader] = value as never;
-      });
+      }
 
       candidate.currency = candidate.currency || "EUR";
 
@@ -571,7 +1390,7 @@ export class FinanceService {
     return {
       workspaceId,
       filename,
-      rows: Math.max(0, rows.length - 1),
+      rows: hasMappedHeaders ? Math.max(0, rows.length - 1) : rows.length,
       validRows,
       duplicates,
       errors,
@@ -661,6 +1480,7 @@ export class FinanceService {
         invitations: backup.invitations.length,
         categories: backup.categories.length,
         accounts: backup.accounts.length,
+        accountAdjustments: backup.accountAdjustments.length,
         transactions: backup.transactions.length,
         goals: backup.goals.length,
         goalContributions: backup.goalContributions.length,
