@@ -5,8 +5,8 @@
 - Project: `family-finance-platform`
 - Description: Monorepo SaaS de finanzas familiares con shell operativo orientado por decisiones financieras.
 - Git repository: detectado correctamente en la raíz del workspace
-- Branch observed during this review: `feature/redesign_transactions_workspace`
-- Working tree status: hay cambios locales acumulados que ya incluyen el rediseño de shell, tesorería, inicio ejecutivo y ahora la nueva mesa operativa de movimientos; la siguiente integración correcta es consolidarlos y fusionarlos a `main`
+- Branch observed during this review: `feature/unify_budgets_and_forecast_into_planning`
+- Working tree status: la rama actual contiene la implementación aprobada de la nueva superficie de `Planificación`; tras verificar, la siguiente integración correcta será consolidarla en `main`
 - Harness bootstrap status: `done`
 - Last harness verification: `./init.sh` passed on 2026-06-23
 
@@ -50,9 +50,10 @@
 
 ## SDD Queue Status
 
-- `redesign_transactions_workspace` queda implementada y verificada en esta rama
-- La siguiente feature candidata pasa a ser `unify_budgets_and_forecast_into_planning`
-- En cola después siguen `build_wealth_and_goals_hub` y `simplify_reports_and_admin_surfaces`
+- `redesign_transactions_workspace` ya quedó integrada en `main`
+- `unify_budgets_and_forecast_into_planning` queda implementada y en verificación final en esta rama
+- La siguiente feature candidata pasa a ser `build_wealth_and_goals_hub`
+- Después permanece `simplify_reports_and_admin_surfaces`
 
 ## Active Risks
 
@@ -61,4 +62,4 @@
 
 ## Recommended Next Prompt
 
-`Continua con unify_budgets_and_forecast_into_planning usando SDD: crea el spec si aún no existe, para en spec_ready y espera aprobación humana antes de implementar.`
+`Continua con build_wealth_and_goals_hub usando SDD: crea o revisa su spec, para en spec_ready y espera aprobación humana antes de implementar.`

@@ -7,3 +7,6 @@
 - 2026-06-23: Alineado `progress/current.md` con el estado real de Git, del harness y de la navegación actual del producto.
 - 2026-06-23: Generado el spec completo de `redesign_transactions_workspace` y promovido su estado a `spec_ready`, pendiente de aprobación humana.
 - 2026-06-23: Aprobado e implementado `redesign_transactions_workspace` con filtros operativos enriquecidos, resumen dedicado y nueva mesa maestra-detalle en `Movimientos`.
+- 2026-06-23: `main` publicado en `origin` tras verificación completa local.
+- 2026-06-23: Generado el spec completo de `unify_budgets_and_forecast_into_planning` y promovido a `spec_ready`, pendiente de aprobación humana.
+- 2026-06-23: Aprobado e implementado `unify_budgets_and_forecast_into_planning` con resumen mensual unificado, forecast operativo simple y `Planificación` como hub principal del control mensual.

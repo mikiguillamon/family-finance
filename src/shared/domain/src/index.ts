@@ -353,6 +353,30 @@ export interface MonthlyReport {
   }>;
 }
 
+export interface PlanningCategoryStatus {
+  categoryId: string;
+  categoryName: string;
+  planned: number;
+  actual: number;
+  variance: number;
+  projectedClose: number;
+  status: "on_track" | "over" | "unplanned";
+}
+
+export interface PlanningSummary {
+  workspaceId: string;
+  month: string;
+  totals: {
+    income: number;
+    plannedTotal: number;
+    actualTotal: number;
+    remainingBudget: number;
+    projectedClosingExpense: number;
+    projectedNet: number;
+  };
+  categories: PlanningCategoryStatus[];
+}
+
 export interface AnnualReport {
   year: number;
   totals: {
@@ -544,6 +568,10 @@ export interface FinanceRepository {
     percentages: Record<string, number>
   ): Promise<GoalContribution[]>;
   listBudgets(workspaceId: string, month?: string): Promise<Budget[]>;
+  getPlanningSummary?(
+    workspaceId: string,
+    month: string
+  ): Promise<PlanningSummary>;
   upsertBudget(input: Omit<Budget, "id"> & { id?: string }): Promise<Budget>;
   importWorkspaceData(
     workspaceId: string,

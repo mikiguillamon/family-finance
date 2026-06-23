@@ -16,6 +16,14 @@ export class BudgetsController {
     return this.financeService.listBudgets(workspaceId, month);
   }
 
+  @Get("planning-summary")
+  planningSummary(
+    @Query("workspaceId") workspaceId: string,
+    @Query("month") month: string
+  ) {
+    return this.financeService.getPlanningSummary(workspaceId, month);
+  }
+
   @Post()
   upsert(@Body() body: Omit<Budget, "id"> & { id?: string }) {
     return this.financeService.upsertBudget(body);

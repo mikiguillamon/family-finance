@@ -22,6 +22,7 @@ import {
   GoalContribution,
   ImportBatch,
   MonthlyReport,
+  PlanningSummary,
   RecurringRule,
   RecurringRuleExecutionResult,
   SessionPayload,
@@ -881,6 +882,114 @@ export class FinanceService {
       data.budgets,
       data.categories
     );
+  }
+
+  async getPlanningSummary(
+    workspaceId: string,
+    month: string
+  ): Promise<PlanningSummary> {
+    const selectedMonth = normalizeMonth(month);
+    if (!selectedMonth) {
+      throw new BadRequestException("Mes de planificacion invalido");
+    }
+
+    const data = await this.repository.getWorkspaceData(workspaceId);
+    const monthlyReport = buildMonthlyReport(
+      workspaceId,
+      selectedMonth,
+      data.transactions,
+      data.budgets,
+      data.categories
+    );
+
+    const actualExpenses = data.transactions.filter(
+      (transaction) =>
+        transaction.workspaceId === workspaceId &&
+        transaction.date.startsWith(selectedMonth) &&
+        transaction.type === "expense"
+    );
+
+    const actualByCategory = new Map<string, number>();
+    actualExpenses.forEach((transaction) => {
+      const key = transaction.categoryId || "uncategorized";
+      actualByCategory.set(
+        key,
+        (actualByCategory.get(key) || 0) + transaction.amount
+      );
+    });
+
+    const budgetIds = new Set<string>();
+    const categories: PlanningSummary["categories"] = monthlyReport.budgets.map(
+      (budget) => {
+        const category = data.categories.find(
+          (item) => item.name === budget.category
+        );
+        const categoryId = category?.id || budget.category;
+        budgetIds.add(categoryId);
+        const variance = budget.actual - budget.planned;
+
+        return {
+          categoryId,
+          categoryName: budget.category,
+          planned: budget.planned,
+          actual: budget.actual,
+          variance,
+          projectedClose: Math.max(budget.planned, budget.actual),
+          status:
+            budget.actual > budget.planned
+              ? "over"
+              : budget.actual === 0 || budget.actual < budget.planned
+                ? "on_track"
+                : "on_track"
+        };
+      }
+    );
+
+    actualByCategory.forEach((actual, categoryId) => {
+      if (budgetIds.has(categoryId)) {
+        return;
+      }
+
+      const category = data.categories.find((item) => item.id === categoryId);
+      categories.push({
+        categoryId,
+        categoryName: category?.name || "Sin categoría",
+        planned: 0,
+        actual,
+        variance: actual,
+        projectedClose: actual,
+        status: "unplanned"
+      });
+    });
+
+    categories.sort((left, right) => right.actual - left.actual);
+
+    const plannedTotal = categories.reduce(
+      (total, category) => total + category.planned,
+      0
+    );
+    const actualTotal = categories.reduce(
+      (total, category) => total + category.actual,
+      0
+    );
+    const projectedClosingExpense = categories.reduce(
+      (total, category) => total + category.projectedClose,
+      0
+    );
+
+    return {
+      workspaceId,
+      month: selectedMonth,
+      totals: {
+        income: monthlyReport.income,
+        plannedTotal,
+        actualTotal,
+        remainingBudget: plannedTotal - actualTotal,
+        projectedClosingExpense,
+        projectedNet: monthlyReport.income - projectedClosingExpense
+      },
+      categories
+    };
   }
 
   async getAnnualReport(

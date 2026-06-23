@@ -327,6 +327,109 @@ test("transactions retain the active review context after a full operational edi
   assert.equal(filtered[0].id, created.id);
 });
 
+test("planning summary unifies budget control and expected month close", async () => {
+  await service.upsertBudget({
+    workspaceId,
+    month: "2026-11",
+    categoryId: "cat_housing",
+    plannedAmount: 500,
+    currency: "EUR"
+  });
+
+  await service.upsertBudget({
+    workspaceId,
+    month: "2026-11",
+    categoryId: "cat_travel",
+    plannedAmount: 150,
+    currency: "EUR"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-11-03",
+    description: "Nomina noviembre",
+    amount: 2100,
+    currency: "EUR",
+    type: "income",
+    categoryId: "cat_salary",
+    fromAccountId: "",
+    toAccountId: "acc_santander_chufi",
+    ownerUserId: userId,
+    notes: "Ingreso mensual"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-11-05",
+    description: "Alquiler noviembre",
+    amount: 480,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_housing",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: "Pago principal"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-11-08",
+    description: "Escapada fin de semana",
+    amount: 180,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_travel",
+    fromAccountId: "acc_santander_chufi",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: "Gasto ocio"
+  });
+
+  await service.createTransaction({
+    workspaceId,
+    date: "2026-11-10",
+    description: "Gasolina noviembre",
+    amount: 70,
+    currency: "EUR",
+    type: "expense",
+    categoryId: "cat_car",
+    fromAccountId: "acc_bnext_miki",
+    toAccountId: "",
+    ownerUserId: userId,
+    notes: "Categoria sin presupuesto"
+  });
+
+  const summary = await service.getPlanningSummary(workspaceId, "2026-11");
+
+  assert.equal(summary.workspaceId, workspaceId);
+  assert.equal(summary.month, "2026-11");
+  assert.equal(summary.totals.plannedTotal, 650);
+  assert.equal(summary.totals.actualTotal, 730);
+  assert.equal(summary.totals.remainingBudget, -80);
+  assert.equal(summary.totals.projectedClosingExpense, 750);
+  assert.equal(summary.totals.projectedNet, 1350);
+  assert.equal(summary.categories.length, 3);
+
+  const housing = summary.categories.find(
+    (category) => category.categoryId === "cat_housing"
+  );
+  const travel = summary.categories.find(
+    (category) => category.categoryId === "cat_travel"
+  );
+  const car = summary.categories.find(
+    (category) => category.categoryId === "cat_car"
+  );
+
+  assert.equal(housing?.variance, -20);
+  assert.equal(housing?.status, "on_track");
+  assert.equal(travel?.variance, 30);
+  assert.equal(travel?.status, "over");
+  assert.equal(car?.planned, 0);
+  assert.equal(car?.actual, 70);
+  assert.equal(car?.status, "unplanned");
+});
+
 test("account balance updates through the existing service boundary", async () => {
   const accountId = "acc_santander_chufi";
   const updated = await service.updateAccount(workspaceId, accountId, {

@@ -1,10 +1,16 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Budget, Currency } from "@family-finance/domain";
+import { Budget, Currency, PlanningSummary } from "@family-finance/domain";
 import { api } from "../app/api";
-import { PageIntro, SectionCard } from "../components/Ui";
+import {
+  MetricCard,
+  MetricGrid,
+  PageIntro,
+  SectionCard
+} from "../components/Ui";
 
 export function BudgetsPage({ workspaceId }: { workspaceId: string }) {
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [summary, setSummary] = useState<PlanningSummary | null>(null);
   const [categories, setCategories] = useState<
     Array<{ id: string; name: string }>
   >([]);
@@ -17,7 +23,13 @@ export function BudgetsPage({ workspaceId }: { workspaceId: string }) {
   });
 
   const reload = (month = selectedMonth) =>
-    api.budgets(workspaceId, month).then(setBudgets);
+    Promise.all([
+      api.budgets(workspaceId, month),
+      api.planningSummary(workspaceId, month)
+    ]).then(([nextBudgets, nextSummary]) => {
+      setBudgets(nextBudgets);
+      setSummary(nextSummary);
+    });
 
   useEffect(() => {
     reload();
@@ -37,26 +49,68 @@ export function BudgetsPage({ workspaceId }: { workspaceId: string }) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     await api.saveBudget({ ...form, month: selectedMonth, workspaceId });
-    reload(selectedMonth);
+    await reload(selectedMonth);
   }
 
   return (
     <div className="page-stack">
       <PageIntro
         eyebrow="Planificación"
-        title="Plan mensual y control por categoría"
-        description="Superficie temporal para conectar presupuesto y gasto real mientras se construye el forecast completo."
+        title="Plan mensual, control y cierre esperado"
+        description="Hub mensual para decidir cómo cerrar el periodo combinando presupuesto, gasto real y una previsión operativa simple."
         actions={<div className="pill-static">{selectedMonth}</div>}
       >
         <div className="inline-meta-list">
           <span>{budgets.length} partidas visibles</span>
           <span>Total planificado {totalPlanned.toLocaleString("es-ES")}</span>
+          <span>Reportes queda como lectura secundaria</span>
         </div>
       </PageIntro>
 
+      {summary ? (
+        <SectionCard
+          title="Cierre esperado"
+          subtitle="Lectura mensual unificada desde el mismo contexto operativo"
+        >
+          <MetricGrid>
+            <MetricCard
+              label="Planificado"
+              value={summary.totals.plannedTotal.toLocaleString("es-ES")}
+              detail="Suma de presupuestos del mes"
+            />
+            <MetricCard
+              label="Real"
+              value={summary.totals.actualTotal.toLocaleString("es-ES")}
+              detail="Gasto ya ejecutado"
+              tone={
+                summary.totals.actualTotal > summary.totals.plannedTotal
+                  ? "negative"
+                  : "neutral"
+              }
+            />
+            <MetricCard
+              label="Restante"
+              value={summary.totals.remainingBudget.toLocaleString("es-ES")}
+              detail="Presupuesto disponible o ya desviado"
+              tone={
+                summary.totals.remainingBudget < 0 ? "negative" : "positive"
+              }
+            />
+            <MetricCard
+              label="Cierre esperado"
+              value={summary.totals.projectedClosingExpense.toLocaleString(
+                "es-ES"
+              )}
+              detail={`Flujo neto esperado ${summary.totals.projectedNet.toLocaleString("es-ES")}`}
+              tone={summary.totals.projectedNet >= 0 ? "positive" : "negative"}
+            />
+          </MetricGrid>
+        </SectionCard>
+      ) : null}
+
       <SectionCard
         title="Mes operativo"
-        subtitle="Filtro activo para crear y revisar presupuestos"
+        subtitle="Un solo contexto para presupuestar, revisar desvíos y estimar cierre"
       >
         <div className="form-grid">
           <input
@@ -111,7 +165,7 @@ export function BudgetsPage({ workspaceId }: { workspaceId: string }) {
 
       <SectionCard
         title="Presupuestos del mes"
-        subtitle={`Base para comparativas plan vs real de ${selectedMonth}`}
+        subtitle={`Control por categoría y forecast simple de ${selectedMonth}`}
       >
         <div className="table-wrap">
           <table>
@@ -120,20 +174,24 @@ export function BudgetsPage({ workspaceId }: { workspaceId: string }) {
                 <th>Mes</th>
                 <th>Categoría</th>
                 <th>Planificado</th>
+                <th>Real</th>
+                <th>Variación</th>
+                <th>Cierre esperado</th>
+                <th>Estado</th>
               </tr>
             </thead>
             <tbody>
-              {budgets.map((budget) => (
-                <tr key={budget.id}>
-                  <td>{budget.month}</td>
-                  <td>
-                    {categories.find(
-                      (category) => category.id === budget.categoryId
-                    )?.name || budget.categoryId}
-                  </td>
-                  <td>{budget.plannedAmount.toLocaleString("es-ES")}</td>
+              {summary?.categories.map((category) => (
+                <tr key={category.categoryId}>
+                  <td>{selectedMonth}</td>
+                  <td>{category.categoryName}</td>
+                  <td>{category.planned.toLocaleString("es-ES")}</td>
+                  <td>{category.actual.toLocaleString("es-ES")}</td>
+                  <td>{category.variance.toLocaleString("es-ES")}</td>
+                  <td>{category.projectedClose.toLocaleString("es-ES")}</td>
+                  <td>{category.status}</td>
                 </tr>
-              ))}
+              )) || null}
             </tbody>
           </table>
         </div>

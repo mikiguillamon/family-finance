@@ -1,0 +1,5 @@
+- [x] Marcar `unify_budgets_and_forecast_into_planning` como feature activa aprobada y alinear el estado persistido antes de tocar código de producto (R6)
+- [x] Extender contratos compartidos y backend para exponer un resumen mensual unificado de planificación con plan, real, variación y forecast simple (R1, R2, R3, R4)
+- [x] Rediseñar `Planificación` como hub mensual con KPIs, control por categoría y edición de presupuestos en una sola superficie (R1, R2, R3, R5)
+- [x] Reposicionar `Reportes` como lectura secundaria para que el control mensual principal deje de depender de esa ruta (R2, R5)
+- [x] Añadir cobertura ejecutable del resumen de planificación y verificar con `npm run typecheck`, `npm run test` y `./init.sh` (R4, R6)

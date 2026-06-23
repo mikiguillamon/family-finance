@@ -78,9 +78,15 @@
     {
       "id": "unify_budgets_and_forecast_into_planning",
       "title": "Unify budgets and forecast into planning",
-      "status": "pending",
+      "status": "done",
       "sdd": true,
-      "summary": "Fusionar presupuestos y previsión en una superficie única de planificación."
+      "summary": "Fusionar presupuestos y previsión en una superficie única de planificación.",
+      "evidence": [
+        "La API ya expone `GET /budgets/planning-summary` con plan, real, variación y cierre esperado del mes activo",
+        "`Planificación` ya opera como hub mensual unificado con KPIs, control por categoría y edición de presupuestos en una sola superficie",
+        "`Reportes` ya queda posicionado como lectura analítica secundaria, dejando el control mensual principal dentro de `Planificación`",
+        "La suite ejecutable ya cubre el nuevo resumen de planificación y `npm run typecheck`, `npm run test` y `./init.sh` pasan"
+      ]
     },
     {
       "id": "build_wealth_and_goals_hub",

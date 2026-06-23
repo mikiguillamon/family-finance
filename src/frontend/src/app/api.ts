@@ -11,6 +11,7 @@ import {
   Goal,
   GoalContribution,
   MonthlyReport,
+  PlanningSummary,
   RecurringRule,
   RecurringRuleExecutionResult,
   SessionPayload,
@@ -204,6 +205,10 @@ export const api = {
     }),
   budgets: (workspaceId: string, month = "2026-06") =>
     request<Budget[]>(`/budgets?workspaceId=${workspaceId}&month=${month}`),
+  planningSummary: (workspaceId: string, month = "2026-06") =>
+    request<PlanningSummary>(
+      `/budgets/planning-summary?workspaceId=${workspaceId}&month=${month}`
+    ),
   saveBudget: (payload: Omit<Budget, "id"> & { id?: string }) =>
     request<Budget>("/budgets", {
       method: "POST",

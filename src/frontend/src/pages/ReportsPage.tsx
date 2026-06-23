@@ -32,12 +32,13 @@ export function ReportsPage({ workspaceId }: { workspaceId: string }) {
       <PageIntro
         eyebrow="Analítica"
         title="Lectura secundaria y comparativa"
-        description="Vista analítica de apoyo para entender totales, meses y plan vs real fuera del flujo operativo principal."
+        description="Vista analítica de apoyo para entender totales y tendencias fuera del flujo operativo principal, que ahora vive en Planificación."
         actions={<div className="pill-static">Año {year}</div>}
       >
         <div className="inline-meta-list">
           <span>Ruta secundaria</span>
           <span>{month}</span>
+          <span>Plan vs real mensual principal en Planificación</span>
         </div>
       </PageIntro>
 
@@ -98,7 +99,7 @@ export function ReportsPage({ workspaceId }: { workspaceId: string }) {
 
       <SectionCard
         title="Reporte mensual"
-        subtitle="Detalle operativo del mes seleccionado"
+        subtitle="Apoyo analítico del mes seleccionado"
       >
         <div className="form-grid">
           <input
